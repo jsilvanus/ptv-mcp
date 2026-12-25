@@ -148,7 +148,10 @@ describe('OIDC group sync at sign-in', () => {
     const instance = await app(oidcConfig());
     const a = await tenantSlug('grp-c');
     const b = await tenantSlug('grp-d');
-    const userId = await userWithGroups([`parish/${a.slug}/ptv-publisher`, `parish/${b.slug}/ptv-approver`]);
+    const userId = await userWithGroups([
+      `parish/${a.slug}/ptv-publisher`,
+      `parish/${b.slug}/ptv-approver`,
+    ]);
     await signIn(instance);
 
     sendGroups([`parish/${a.slug}/ptv-contributor`]);

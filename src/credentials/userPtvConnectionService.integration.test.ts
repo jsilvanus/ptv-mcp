@@ -20,7 +20,8 @@ describe('UserPtvConnectionService', () => {
 
   it('stores and decrypts an access token', async () => {
     const userId = await createUser();
-    const expiresAt = new Date('2026-12-01T00:00:00Z');
+    // Relative to now: a fixed date in the past makes the service treat the token as expired.
+    const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
     await service.storeConnection(userId, 'v11', 'production', 'real-access-token', expiresAt);
 
     const decrypted = await service.getDecryptedConnection(userId, 'v11', 'production');
