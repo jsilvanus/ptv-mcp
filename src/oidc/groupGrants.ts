@@ -54,9 +54,7 @@ export function parseGroupGrants(
   prefixOrOptions: string | GroupGrantsOptions = 'parish/',
 ): GroupGrants {
   const options: GroupGrantsOptions =
-    typeof prefixOrOptions === 'string'
-      ? { prefix: prefixOrOptions }
-      : prefixOrOptions;
+    typeof prefixOrOptions === 'string' ? { prefix: prefixOrOptions } : prefixOrOptions;
 
   const rawPrefix = (options.prefix ?? 'parish/').trim();
   const cleanPrefix = rawPrefix.replace(/^\/+/, '').replace(/\/+$/, '') + '/';

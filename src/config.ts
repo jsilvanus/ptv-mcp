@@ -208,7 +208,11 @@ function loadGroupSyncConfig(env: NodeJS.ProcessEnv): OidcGroupSyncConfig | unde
   if (rawGroupRoleMap) {
     try {
       groupRoleMap = JSON.parse(rawGroupRoleMap);
-      if (typeof groupRoleMap !== 'object' || groupRoleMap === null || Array.isArray(groupRoleMap)) {
+      if (
+        typeof groupRoleMap !== 'object' ||
+        groupRoleMap === null ||
+        Array.isArray(groupRoleMap)
+      ) {
         throw new Error();
       }
     } catch {
@@ -227,13 +231,14 @@ function loadGroupSyncConfig(env: NodeJS.ProcessEnv): OidcGroupSyncConfig | unde
 
   const appsRaw = env.OIDC_GROUP_APP?.trim();
   const apps = appsRaw
-    ? appsRaw.split(',').map((s) => s.trim().toLowerCase()).filter(Boolean)
+    ? appsRaw
+        .split(',')
+        .map((s) => s.trim().toLowerCase())
+        .filter(Boolean)
     : ['ptv', 'ptv-mcp'];
 
   const defaultTenantSlug =
-    env.DEFAULT_TENANT_SLUG?.trim() ||
-    env.DEFAULT_ORGANIZATION_SLUG?.trim() ||
-    'riihimaki';
+    env.DEFAULT_TENANT_SLUG?.trim() || env.DEFAULT_ORGANIZATION_SLUG?.trim() || 'riihimaki';
 
   return {
     claim,

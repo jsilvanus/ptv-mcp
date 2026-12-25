@@ -49,20 +49,14 @@ describe('OIDC_GROUP_SYNC configuration', () => {
 
   it('enables group sync when OIDC_GROUP_ROLE_MAP is provided even without OIDC_GROUP_SYNC=true', () => {
     const map = JSON.stringify({ 'parish/riihimaki': 'viewer' });
-    const config = loadOidcConfig(
-      { ...BASE_ENV, OIDC_GROUP_ROLE_MAP: map },
-      'development',
-    );
+    const config = loadOidcConfig({ ...BASE_ENV, OIDC_GROUP_ROLE_MAP: map }, 'development');
     expect(config?.groupSync).toBeDefined();
     expect(config?.groupSync?.groupRoleMap).toEqual({ 'parish/riihimaki': 'viewer' });
   });
 
   it('refuses invalid JSON in OIDC_GROUP_ROLE_MAP', () => {
     expect(() =>
-      loadOidcConfig(
-        { ...BASE_ENV, OIDC_GROUP_ROLE_MAP: 'not json' },
-        'development',
-      ),
+      loadOidcConfig({ ...BASE_ENV, OIDC_GROUP_ROLE_MAP: 'not json' }, 'development'),
     ).toThrow(/OIDC_GROUP_ROLE_MAP/);
   });
 
@@ -122,11 +116,7 @@ describe('parseGroupGrants', () => {
 
     it('keeps the highest role when several groups name one tenant', () => {
       const { grants } = parseGroupGrants(
-        [
-          'parish/riihimaki',
-          'parish/riihimaki/ptv-contributor',
-          'parish/riihimaki/ptv-publisher',
-        ],
+        ['parish/riihimaki', 'parish/riihimaki/ptv-contributor', 'parish/riihimaki/ptv-publisher'],
         prefix,
       );
       expect(grants.get('riihimaki')).toBe('publisher');
@@ -179,11 +169,7 @@ describe('parseGroupGrants', () => {
       };
 
       const { grants, ignored } = parseGroupGrants(
-        [
-          '/parish/riihimaki',
-          'parish/riihimaki/ptv-admin',
-          'parish/hyvinkaa/ptv-publisher',
-        ],
+        ['/parish/riihimaki', 'parish/riihimaki/ptv-admin', 'parish/hyvinkaa/ptv-publisher'],
         { groupRoleMap, defaultTenantSlug: 'riihimaki' },
       );
 
