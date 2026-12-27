@@ -1148,6 +1148,48 @@ details > summary {
 
 .assistant-name,
 .assistant-reference {
+/* PR 3 part B: members, PTV connections, audit log and tenants.
+   One list markup (.record-list): a card per item on phones, aligned grid rows from 900px. */
+.record-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.record-list > li {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg);
+  overflow-wrap: anywhere;
+}
+
+.record-list select,
+.record-list button {
+  width: 100%;
+}
+
+.record-list > li > button,
+.record-list > li > .record-diff button {
+  width: auto;
+}
+
+.record-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.record-title {
+  font-weight: 600;
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -1429,4 +1471,197 @@ details > summary {
 
 .review-page .assistant-references > summary {
   font-weight: 600;
+.record-list .record-wide {
+  min-width: 0;
+}
+
+.record-list .record-diff {
+  min-width: 0;
+}
+
+.record-list .record-subject,
+.record-list .record-slug {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.record-list .kv {
+  min-width: 0;
+}
+
+@media (min-width: 900px) {
+  .record-list {
+    gap: 0;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    background: var(--bg);
+  }
+
+  .record-list > li {
+    display: grid;
+    grid-template-columns: var(--record-cols, minmax(0, 1fr) auto);
+    align-items: center;
+    gap: 12px 16px;
+    padding: 12px 16px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+
+  .record-list > li + li {
+    border-top: 1px solid var(--border);
+  }
+
+  .record-list select,
+  .record-list button {
+    width: auto;
+  }
+
+  .record-list select {
+    width: 100%;
+  }
+
+  .record-list > li > .record-wide,
+  .record-list > li > .record-diff {
+    grid-column: 1 / -1;
+  }
+
+  .record-list--members {
+    --record-cols: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 260px) 120px;
+  }
+
+  .record-list--connections {
+    --record-cols: minmax(0, 1fr) minmax(0, 1.6fr) 120px;
+  }
+
+  .record-list--audit {
+    --record-cols: minmax(0, 1.2fr) minmax(0, 1.6fr) 180px 120px;
+  }
+
+  .record-list--tenants {
+    --record-cols: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 200px);
+  }
+}
+
+/* Forms in these pages: visible labels, stacked, full width on phones, about 420px on computers. */
+.field-stack {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  font-weight: 600;
+}
+
+.field > input,
+.field > select {
+  width: 100%;
+  font-weight: 400;
+}
+
+.field-stack > button {
+  width: 100%;
+  min-height: 48px;
+}
+
+.field-stack .muted {
+  font-weight: 400;
+}
+
+@media (min-width: 900px) {
+  .field-stack {
+    max-width: 420px;
+  }
+
+  .field-stack > button {
+    width: auto;
+    min-height: var(--target-size);
+    justify-self: start;
+  }
+}
+
+/* A row with a checkbox: at least 44px tall, the text wraps. */
+.checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.checkbox-row input[type='checkbox'] {
+  flex: none;
+  margin: 0;
+}
+
+/* Disclosure cards (PTV connection forms, audit filter). */
+.details-card {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg);
+  padding: 0 14px;
+  min-width: 0;
+}
+
+.details-card > summary {
+  min-height: 44px;
+  padding: 10px 0;
+  font-weight: 600;
+}
+
+.details-card > .details-body {
+  display: grid;
+  gap: 12px;
+  padding: 0 0 14px;
+  min-width: 0;
+}
+
+.details-stack {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.filter-form {
+  display: grid;
+  gap: 12px;
+  padding: 0 0 14px;
+  min-width: 0;
+}
+
+.filter-form > button {
+  width: 100%;
+  min-height: 48px;
+}
+
+@media (min-width: 900px) {
+  .filter-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 12px;
+  }
+
+  .filter-form > .field {
+    flex: 1 1 200px;
+  }
+
+  .filter-form > button {
+    flex: none;
+    width: auto;
+    min-height: var(--target-size);
+  }
+}
+
+.form-section {
+  margin-top: 24px;
+  min-width: 0;
 }

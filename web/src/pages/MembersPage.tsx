@@ -1,13 +1,18 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { apiFetch, ApiError, errorMessage } from '../api/client';
 import type { Member, MembershipRole } from '../api/types';
 import { ROLE_LABELS, ROLES } from '../auth/roles';
 import { useAsyncAction } from '../hooks/useAsyncAction';
 import { TenantSettingsPanel } from './TenantSettingsPanel';
 
+/** Keyed by tenant on the way in, so nothing from the previous tenant is shown. */
 export function MembersPage() {
   const { tenantId } = useParams<{ tenantId: string }>();
+  return <MembersView key={tenantId} tenantId={tenantId} />;
+}
+
+function MembersView({ tenantId }: { tenantId: string | undefined }) {
   const [members, setMembers] = useState<Member[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -114,97 +119,106 @@ export function MembersPage() {
   if (forbidden) {
     return (
       <div>
+        <Link className="back-link" to="/more">
+          More
+        </Link>
         <h1>Members</h1>
-        <p className="error">You don't have permission to manage members for this tenant.</p>
+        <p className="error" role="alert">
+          You don't have permission to manage members for this tenant.
+        </p>
       </div>
     );
   }
 
   return (
     <div>
+      <Link className="back-link" to="/more">
+        More
+      </Link>
       <h1>Members</h1>
 
       {loading ? (
         <p className="muted">Loading…</p>
       ) : loadError ? (
-        <p className="error">{loadError}</p>
+        <p className="error" role="alert">
+          {loadError}
+        </p>
       ) : (
-        <div className="table-scroll">
-          <table>
-            <thead>
-              <tr>
-                <th>Name</th>
-                <th>Email</th>
-                <th>Role</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {members.map((m) => (
-                <tr key={m.userId}>
-                  <td>{m.name}</td>
-                  <td>{m.email}</td>
-                  <td>
-                    <select
-                      value={m.role}
-                      disabled={pendingUserId === m.userId}
-                      onChange={(e) => void handleRoleChange(m, e.target.value as MembershipRole)}
-                    >
-                      {ROLES.map((r) => (
-                        <option key={r} value={r}>
-                          {ROLE_LABELS[r]}
-                        </option>
-                      ))}
-                    </select>
-                  </td>
-                  <td>
-                    <button
-                      disabled={pendingUserId === m.userId}
-                      onClick={() => void handleRemove(m)}
-                    >
-                      Remove
-                    </button>
-                  </td>
-                </tr>
-              ))}
-              {members.length === 0 && (
-                <tr>
-                  <td colSpan={4} className="muted">
-                    No members yet.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      )}
-      {rowError && <p className="error">{rowError}</p>}
-
-      <h2 style={{ marginTop: 24 }}>Add a member</h2>
-      <p className="muted">The user must already have an account before they can be added.</p>
-      <form
-        onSubmit={handleAdd}
-        style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'end' }}
-      >
-        <input
-          type="email"
-          placeholder="Email"
-          required
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-        />
-        <select value={role} onChange={(e) => setRole(e.target.value as MembershipRole)}>
-          {ROLES.map((r) => (
-            <option key={r} value={r}>
-              {ROLE_LABELS[r]}
-            </option>
+        <ul className="record-list record-list--members wrap-anywhere">
+          {members.map((m) => (
+            <li key={m.userId}>
+              <strong className="record-title">{m.name}</strong>
+              <span className="record-subject">{m.email}</span>
+              <select
+                aria-label={`Role of ${m.name}`}
+                value={m.role}
+                disabled={pendingUserId === m.userId}
+                onChange={(e) => void handleRoleChange(m, e.target.value as MembershipRole)}
+              >
+                {ROLES.map((r) => (
+                  <option key={r} value={r}>
+                    {ROLE_LABELS[r]}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                className="danger"
+                aria-label={`Remove ${m.name}`}
+                disabled={pendingUserId === m.userId}
+                onClick={() => void handleRemove(m)}
+              >
+                Remove
+              </button>
+            </li>
           ))}
-        </select>
-        <button type="submit" className="primary" disabled={adding}>
-          {adding ? 'Adding…' : 'Add'}
-        </button>
-      </form>
-      {addError && <p className="error">{addError}</p>}
+          {members.length === 0 && <li className="muted">No members yet.</li>}
+        </ul>
+      )}
+      {rowError && (
+        <p className="error" role="alert">
+          {rowError}
+        </p>
+      )}
+
+      <section className="form-section">
+        <h2>Add a member</h2>
+        <p className="muted">The user must already have an account before they can be added.</p>
+        <form className="field-stack" onSubmit={handleAdd}>
+          <div className="field">
+            <label htmlFor="members-email">Email</label>
+            <input
+              id="members-email"
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+          </div>
+          <div className="field">
+            <label htmlFor="members-role">Role</label>
+            <select
+              id="members-role"
+              value={role}
+              onChange={(e) => setRole(e.target.value as MembershipRole)}
+            >
+              {ROLES.map((r) => (
+                <option key={r} value={r}>
+                  {ROLE_LABELS[r]}
+                </option>
+              ))}
+            </select>
+          </div>
+          <button type="submit" className="primary" disabled={adding}>
+            {adding ? 'Adding…' : 'Add'}
+          </button>
+        </form>
+      </section>
+      {addError && (
+        <p className="error" role="alert">
+          {addError}
+        </p>
+      )}
       {addNotice && <p role="status">{addNotice}</p>}
 
       {tenantId && <TenantSettingsPanel tenantId={tenantId} />}

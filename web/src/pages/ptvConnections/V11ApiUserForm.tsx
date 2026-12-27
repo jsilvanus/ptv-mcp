@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 import { apiFetch, errorMessage } from '../../api/client';
 import type { PtvEnvironment, PtvV11ApiUserStatus, TenantMembership } from '../../api/types';
 import { EnvironmentSelect } from '../../components/EnvironmentSelect';
@@ -72,9 +72,17 @@ export function V11ApiUserForm({
     }
   }
 
+  function handleSubmit(event: FormEvent): void {
+    event.preventDefault();
+    void saveAndTest();
+  }
+
+  if (!tenant) {
+    return <p className="muted">Select a tenant first.</p>;
+  }
+
   return (
     <>
-      <h2 style={{ marginTop: 24 }}>Connect a PTV v11 API user</h2>
       <p className="muted">
         The organisation&apos;s PTV API user (issued by DVV for IN-API access) is used for writes.
         It is stored encrypted and belongs to the selected tenant. For the test environment, pick
@@ -84,22 +92,18 @@ export function V11ApiUserForm({
         </a>
         . A test API user can only write to its own organisation.
       </p>
-      {tenant ? (
-        <div
-          style={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            gap: 8,
-            alignItems: 'center',
-          }}
-        >
-          <strong>{tenant.tenantName}</strong>
-          <EnvironmentSelect value={environment} onChange={setEnvironment} />
-          {environment === 'test' && (
+      <form className="field-stack" onSubmit={handleSubmit}>
+        <div className="field">
+          <label htmlFor="v11-environment">Environment</label>
+          <EnvironmentSelect id="v11-environment" value={environment} onChange={setEnvironment} />
+        </div>
+        {environment === 'test' && (
+          <div className="field">
+            <label htmlFor="v11-test-organisation">Test organisation</label>
             <select
+              id="v11-test-organisation"
               value={testOrganisationId}
               onChange={(e) => pickTestOrganisation(e.target.value)}
-              aria-label="Test organisation"
             >
               <option value="">Pick a test organisation…</option>
               {PTV_TEST_ORGANISATIONS.map((organisation) => {
@@ -115,45 +119,48 @@ export function V11ApiUserForm({
                 );
               })}
             </select>
-          )}
+          </div>
+        )}
+        <div className="field">
+          <label htmlFor="v11-api-username">API username</label>
           <input
+            id="v11-api-username"
             value={username}
             onChange={(e) => setUsername(e.target.value)}
-            placeholder="API username"
             autoComplete="off"
           />
+        </div>
+        <div className="field">
+          <label htmlFor="v11-password">Password</label>
           <input
+            id="v11-password"
             type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            placeholder="Password"
             autoComplete="new-password"
           />
-          {environment === 'production' && (
+        </div>
+        {environment === 'production' && (
+          <div className="field">
+            <label htmlFor="v11-api-user-organisation">apiUserOrganisation (optional)</label>
             <input
+              id="v11-api-user-organisation"
               value={apiUserOrganisation}
               onChange={(e) => setApiUserOrganisation(e.target.value)}
-              placeholder="apiUserOrganisation (optional)"
               autoComplete="off"
-              style={{ minWidth: 280 }}
             />
-          )}
-          <button
-            className="primary"
-            onClick={() => void saveAndTest()}
-            disabled={
-              busy ||
-              !username.trim() ||
-              !password ||
-              (environment === 'test' && !testOrganisationId)
-            }
-          >
-            {busy ? 'Testing…' : 'Save & test'}
-          </button>
-        </div>
-      ) : (
-        <p className="muted">Select a tenant first.</p>
-      )}
+          </div>
+        )}
+        <button
+          type="submit"
+          className="primary"
+          disabled={
+            busy || !username.trim() || !password || (environment === 'test' && !testOrganisationId)
+          }
+        >
+          {busy ? 'Testing…' : 'Save & test'}
+        </button>
+      </form>
       <FormStatus status={status} />
     </>
   );
