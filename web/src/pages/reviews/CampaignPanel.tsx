@@ -108,7 +108,7 @@ export function CampaignPanel({
               </option>
             ))}
           </select>
-          <p style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <p style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
             <button
               disabled={busy || !reviewer || selected.size === 0}
               onClick={() => assign({ itemIds: [...selected] })}
@@ -128,7 +128,7 @@ export function CampaignPanel({
         </div>
       )}
 
-      <p style={{ display: 'flex', gap: 16 }}>
+      <p style={{ display: 'flex', flexWrap: 'wrap', gap: 16 }}>
         <span>
           <label htmlFor="item-status">Status</label>{' '}
           <select

@@ -117,34 +117,41 @@ export function LoginPage() {
         />
       </p>
       {error && <p className="error">{error}</p>}
-      <button type="submit" className="primary" disabled={submitting}>
+      <button type="submit" className="primary auth-submit" disabled={submitting}>
         {submitting ? 'Logging in…' : 'Log in'}
       </button>
     </form>
   );
 
   return (
-    <div className="card" style={{ maxWidth: 360, margin: '80px auto' }}>
-      <h1>Log in</h1>
+    <div className="card auth-card">
+      <h1>PTV MCP</h1>
+      <p className="muted">
+        Review and publish your parish's service descriptions in Suomi.fi Palvelutietovaranto.
+      </p>
       {oidcButtonLabel && (
         <p>
-          <a className="button primary" href={appPath('/oidc/login')}>
+          <a className="button primary sign-in-button" href={appPath('/oidc/login')}>
             {oidcButtonLabel}
           </a>
         </p>
       )}
       {ssoOnly ? (
-        <details>
-          <summary className="muted">Break-glass sign-in (administrators only)</summary>
-          {passwordForm}
-        </details>
+        <>
+          <details>
+            <summary className="muted">Break-glass sign-in (administrators only)</summary>
+            {passwordForm}
+          </details>
+          <p className="muted">No access yet? Ask your organisation's administrator to add you.</p>
+        </>
       ) : (
-        passwordForm
-      )}
-      {!ssoOnly && (
-        <p className="muted">
-          No account? <Link to="/register">Register</Link>
-        </p>
+        <>
+          <hr />
+          {passwordForm}
+          <p className="muted">
+            No account? <Link to="/register">Register</Link>
+          </p>
+        </>
       )}
     </div>
   );

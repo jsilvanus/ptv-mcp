@@ -109,7 +109,7 @@ export function ProposalReviewers({
             maxLength={4000}
             placeholder="Comment for your sign-off (optional)"
           />
-          <p style={{ display: 'flex', gap: 8, margin: 0 }}>
+          <p style={{ display: 'flex', flexWrap: 'wrap', gap: 8, margin: 0 }}>
             <button className="primary" disabled={busy} onClick={() => void signOff('approved')}>
               Hyväksyn
             </button>
@@ -121,7 +121,7 @@ export function ProposalReviewers({
       )}
 
       {canRequest && available.length > 0 && (
-        <p style={{ display: 'flex', gap: 8 }}>
+        <p style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
           <select value={chosen} onChange={(event) => setChosen(event.target.value)}>
             <option value="">Choose a reviewer…</option>
             {available.map((candidate) => (

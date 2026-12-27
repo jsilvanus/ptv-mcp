@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
-import { apiFetch } from '../api/client';
+import { apiFetch, errorMessage } from '../api/client';
 import type { TenantMembership } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
 
@@ -9,7 +9,12 @@ interface TenantContextValue {
   tenants: TenantMembership[];
   currentTenantId: string | null;
   currentTenant: TenantMembership | null;
+  /** A load is running. */
   loading: boolean;
+  /** The first load has succeeded; until then the role is unknown, not "none". */
+  loaded: boolean;
+  /** Set when loading the tenant list failed. */
+  error: string | null;
   setCurrentTenantId(tenantId: string): void;
   refresh(): Promise<void>;
 }
@@ -24,22 +29,29 @@ export function TenantProvider({ children }: { children: ReactNode }) {
     localStorage.getItem(CURRENT_TENANT_KEY),
   );
   const [loading, setLoading] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
     if (!isAuthenticated) {
       setTenants([]);
+      setLoaded(false);
       return;
     }
     setLoading(true);
+    setError(null);
     try {
       const list = await apiFetch<TenantMembership[]>('/tenants');
       setTenants(list);
+      setLoaded(true);
       setCurrentTenantIdState((current) => {
         if (current && list.some((t) => t.tenantId === current)) {
           return current;
         }
         return list[0]?.tenantId ?? null;
       });
+    } catch (err) {
+      setError(errorMessage(err, 'Could not load your tenants.'));
     } finally {
       setLoading(false);
     }
@@ -49,16 +61,25 @@ export function TenantProvider({ children }: { children: ReactNode }) {
     void refresh();
   }, [refresh]);
 
-  function setCurrentTenantId(tenantId: string): void {
+  const setCurrentTenantId = useCallback((tenantId: string): void => {
     localStorage.setItem(CURRENT_TENANT_KEY, tenantId);
     setCurrentTenantIdState(tenantId);
-  }
+  }, []);
 
   const currentTenant = tenants.find((t) => t.tenantId === currentTenantId) ?? null;
 
   return (
     <TenantContext.Provider
-      value={{ tenants, currentTenantId, currentTenant, loading, setCurrentTenantId, refresh }}
+      value={{
+        tenants,
+        currentTenantId,
+        currentTenant,
+        loading,
+        loaded,
+        error,
+        setCurrentTenantId,
+        refresh,
+      }}
     >
       {children}
     </TenantContext.Provider>

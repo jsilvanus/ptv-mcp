@@ -44,7 +44,7 @@ export function PtvCallbackPage() {
   }, [navigate]);
 
   return (
-    <div className="card" style={{ maxWidth: 420, margin: '80px auto' }}>
+    <div className="card auth-card">
       <h1>PTV connection</h1>
       {error === null && <p className="muted">Connecting…</p>}
       {error !== null && (

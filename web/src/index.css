@@ -6,8 +6,14 @@
   --border: #e5e4e7;
   --accent: #6d28d9;
   --accent-contrast: #fff;
+  --accent-soft: #f1eafd;
   --danger: #b42318;
   --success: #15803d;
+  /** Height of the phone's bottom bar, incl. the home-indicator inset. */
+  --bottom-bar-h: calc(72px + env(safe-area-inset-bottom, 0px));
+  --target-size: 32px;
+  /* Height of the sticky top bar, so focused elements scroll clear of it. */
+  --topbar-h: 72px;
 
   color-scheme: light dark;
   font:
@@ -28,6 +34,10 @@
     --border: #2e303a;
     --accent: #c084fc;
     --accent-contrast: #16171d;
+    --accent-soft: #2d2140;
+    /* Contrast: #f87171 is 6.46:1 on --bg and 5.86:1 on --bg-subtle; #4ade80 is 10.26:1 and 9.30:1. */
+    --danger: #f87171;
+    --success: #4ade80;
   }
 }
 
@@ -55,8 +65,79 @@ a {
 
 button,
 input,
-select {
+select,
+textarea {
   font: inherit;
+}
+
+/* Touch targets: 44px on phones and touch screens, 32px otherwise. */
+@media (pointer: coarse), (max-width: 899px) {
+  :root {
+    --target-size: 44px;
+  }
+}
+
+button,
+a.button,
+select,
+input:not([type='checkbox']):not([type='radio']),
+summary {
+  min-height: var(--target-size);
+}
+
+input[type='checkbox'] {
+  width: 24px;
+  height: 24px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+body {
+  overflow-wrap: break-word;
+}
+
+code {
+  overflow-wrap: anywhere;
+}
+
+html {
+  scroll-padding-top: var(--topbar-h);
+  scroll-padding-bottom: 0;
+}
+
+/* Keeps the page's last line from hiding behind the bottom bar on phones. */
+@media (max-width: 899px) {
+  html {
+    scroll-padding-bottom: var(--bottom-bar-h);
+  }
+
+  /* 16px stops iOS zooming in when a field is focused. */
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Stop-gap for wide tables: they scroll inside their box instead of the page. */
+.table-scroll {
+  overflow-x: auto;
+  max-width: 100%;
 }
 
 button,
@@ -87,7 +168,10 @@ button:disabled {
 }
 
 input,
-select {
+select,
+textarea {
+  max-width: 100%;
+  min-width: 0;
   border: 1px solid var(--border);
   border-radius: 6px;
   padding: 6px 10px;
@@ -121,4 +205,510 @@ td {
   border-radius: 8px;
   padding: 16px;
   background: var(--bg-subtle);
+}
+
+/* Shared by the top bar, the tenant chooser and the navigation. */
+.app-frame {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+}
+
+.topbar-name {
+  display: none;
+  font-size: 19px;
+  font-weight: 600;
+  width: 220px;
+}
+
+.topbar-logout {
+  display: none;
+  font-weight: 600;
+  padding: 10px 16px;
+  border-radius: 10px;
+  white-space: nowrap;
+}
+
+.tenant-chooser {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 4px 12px;
+  text-align: left;
+  border-radius: 12px;
+  background: var(--bg-subtle);
+  color: var(--text);
+}
+
+.tenant-chooser-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.tenant-chooser-text strong,
+.tenant-option-text strong {
+  font-weight: 600;
+}
+
+.tenant-role {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.tenant-icon {
+  display: flex;
+  color: var(--accent);
+  flex: none;
+}
+
+.app-body {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+  min-width: 0;
+}
+
+.app-main {
+  flex: 1;
+  min-width: 0;
+  padding: 16px 16px calc(16px + var(--bottom-bar-h));
+}
+
+.main-nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10;
+  padding: 6px 8px max(8px, env(safe-area-inset-bottom));
+  background: var(--bg);
+  border-top: 1px solid var(--border);
+}
+
+.nav-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+}
+
+.nav-extra {
+  display: none;
+}
+
+.nav-link {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 52px;
+  text-decoration: none;
+  color: var(--text-muted);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.nav-icon {
+  display: flex;
+  padding: 3px 18px;
+  border-radius: 16px;
+}
+
+.nav-link[aria-current='page'] {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.nav-link[aria-current='page'] .nav-icon {
+  background: var(--accent-soft);
+}
+
+.nav-count {
+  position: absolute;
+  top: 0;
+  left: calc(50% + 6px);
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 18px;
+  text-align: center;
+}
+
+.nav-label-long {
+  display: none;
+}
+
+.nav-label {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
+/* Desktop: a side menu. */
+@media (min-width: 900px) {
+  .topbar {
+    padding: 10px 24px;
+    gap: 20px;
+  }
+
+  .topbar-name,
+  .topbar-logout {
+    display: flex;
+    align-items: center;
+  }
+
+  .topbar-logout {
+    margin-left: auto;
+  }
+
+  :root {
+    --topbar-h: 76px;
+  }
+
+  .tenant-chooser {
+    flex: 0 1 360px;
+  }
+
+  .app-main {
+    padding: 24px;
+    padding-bottom: 24px;
+  }
+
+  .app-body {
+    flex-direction: row;
+  }
+
+  .main-nav {
+    position: static;
+    flex: none;
+    width: 244px;
+    padding: 16px 12px;
+    border-top: 0;
+    border-right: 1px solid var(--border);
+  }
+
+  .nav-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .nav-list > li {
+    display: block;
+  }
+
+  .nav-label-short {
+    display: none;
+  }
+
+  .nav-label-long {
+    display: inline;
+  }
+
+  .nav-extra {
+    display: flex;
+  }
+
+  /* More is a phone entry; on desktop it shows only on the More page itself. */
+  .nav-list > .nav-more:not(.nav-more-own) {
+    display: none;
+  }
+
+  .nav-link {
+    width: 100%;
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 12px;
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: 10px;
+    font-size: inherit;
+    font-weight: 500;
+    color: var(--text);
+  }
+
+  .nav-link[aria-current='page'] {
+    background: var(--accent-soft);
+  }
+
+  .nav-link[aria-current='page'] .nav-icon {
+    background: none;
+  }
+
+  .nav-icon {
+    padding: 0;
+  }
+
+  .nav-label {
+    flex: 1;
+    text-align: left;
+    overflow-wrap: normal;
+  }
+
+  .nav-count {
+    position: static;
+    min-width: 0;
+    height: auto;
+    padding: 0;
+    margin-left: auto;
+    background: none;
+    color: var(--text);
+    font-size: 13px;
+    line-height: inherit;
+  }
+}
+
+/* The tenant dialog: a bottom sheet on phones, a panel under the top bar on desktop. */
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+
+.tenant-dialog {
+  position: fixed;
+  inset: auto 0 0 0;
+  margin: 0;
+  width: 100%;
+  max-width: 100%;
+  max-height: 85dvh;
+  padding: 12px 12px calc(24px + env(safe-area-inset-bottom, 0px));
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 20px 20px 0 0;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.tenant-dialog::backdrop {
+  background: rgb(22 23 29 / 0.55);
+}
+
+.tenant-dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 0 4px 14px;
+}
+
+.tenant-dialog-head h2 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.icon-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+}
+
+.tenant-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.tenant-option {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 8px 14px;
+  text-align: left;
+  border: 0;
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.tenant-option[aria-current='true'] {
+  background: var(--accent-soft);
+}
+
+.tenant-option-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-wrap: anywhere;
+}
+
+.tenant-check {
+  display: flex;
+  color: var(--accent);
+  flex: none;
+}
+
+.tenant-create {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  margin-top: 6px;
+  padding: 0 14px;
+  border-top: 1px solid var(--border);
+  font-weight: 600;
+  color: var(--accent);
+  text-decoration: none;
+}
+
+@media (min-width: 900px) {
+  .tenant-dialog {
+    inset: 72px auto auto 50%;
+    transform: translateX(-50%);
+    width: 420px;
+    max-height: calc(100dvh - 96px);
+    border-radius: 12px;
+  }
+}
+
+/* Pages that are not in a menu: the More list, sign-in. */
+.more-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.more-page h1 {
+  margin: 0;
+  font-size: 26px;
+  line-height: 1.2;
+}
+
+.row-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+.row-list li + li {
+  border-top: 1px solid var(--border);
+}
+
+.row-link {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 64px;
+  padding: 10px 14px;
+  text-decoration: none;
+  color: var(--text);
+}
+
+.row-icon {
+  display: flex;
+  color: var(--accent);
+  flex: none;
+}
+
+.row-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.row-chevron {
+  display: flex;
+  flex: none;
+}
+
+.logout-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 48px;
+  font-weight: 600;
+  border-color: var(--border);
+}
+
+/* Sign-in and the other narrow pages. */
+.auth-card {
+  width: min(420px, calc(100% - 32px));
+  margin: 40px auto;
+  padding: 24px;
+}
+
+.auth-card h1 {
+  margin-top: 0;
+}
+
+.auth-submit,
+a.button.sign-in-button,
+.sign-in-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 54px;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+/* Proposal queue: two columns on desktop, one on phones. */
+.split-view {
+  display: grid;
+  grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
+  gap: 16px;
+}
+
+@media (max-width: 899px) {
+  .split-view {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Page headings sit at the top of the content, not below a default margin. */
+.app-main h1 {
+  margin-top: 0;
+  font-size: 26px;
+  line-height: 1.2;
+}
+
+/* The filter row above a split view needs room before the card. */
+.split-view {
+  margin-top: 16px;
 }

@@ -49,7 +49,14 @@ export function V12ApiKeyForm({
         access to PTV.
       </p>
       {tenant ? (
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+        <div
+          style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            gap: 8,
+            alignItems: 'center',
+          }}
+        >
           <strong>{tenant.tenantName}</strong>
           <EnvironmentSelect value={environment} onChange={setEnvironment} />
           <input
@@ -58,7 +65,7 @@ export function V12ApiKeyForm({
             onChange={(e) => setApiKey(e.target.value)}
             placeholder="PTV v12 API key"
             autoComplete="off"
-            style={{ minWidth: 320 }}
+            style={{ minWidth: 'min(320px, 100%)' }}
           />
           <button
             className="primary"
