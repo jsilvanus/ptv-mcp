@@ -1630,6 +1630,10 @@ details > summary {
   min-width: 0;
 }
 
+.filter-details {
+  margin-bottom: 12px;
+}
+
 .filter-form {
   display: grid;
   gap: 12px;

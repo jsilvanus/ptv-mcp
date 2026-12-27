@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { apiFetch, ApiError } from '../api/client';
 import type { AuditEntry, ServiceDiffEntry } from '../api/types';
 import { DiffView } from './DiffView';
+import { formatDateTime } from './formatDate';
 
 function hasDiff(
   entry: AuditEntry,
@@ -113,7 +114,7 @@ function AuditLogView({ tenantId }: { tenantId: string | undefined }) {
 
   const backLink = (
     <Link className="back-link" to="/more">
-      More
+      ← More
     </Link>
   );
 
@@ -179,12 +180,13 @@ function AuditLogView({ tenantId }: { tenantId: string | undefined }) {
                 </div>
                 <p className="record-subject">{subjectLine(entry)}</p>
                 <time className="muted" dateTime={entry.createdAt}>
-                  {new Date(entry.createdAt).toLocaleString('fi-FI')}
+                  {formatDateTime(entry.createdAt)}
                 </time>
                 {diff && (
                   <button
                     type="button"
                     aria-expanded={expanded}
+                    aria-label={`${expanded ? 'Hide' : 'View'} diff for ${entry.action}, ${formatDateTime(entry.createdAt)}`}
                     onClick={() => setExpandedId(expanded ? null : entry.id)}
                   >
                     {expanded ? 'Hide diff' : 'View diff'}

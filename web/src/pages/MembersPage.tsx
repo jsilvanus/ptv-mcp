@@ -120,7 +120,7 @@ function MembersView({ tenantId }: { tenantId: string | undefined }) {
     return (
       <div>
         <Link className="back-link" to="/more">
-          More
+          ← More
         </Link>
         <h1>Members</h1>
         <p className="error" role="alert">
@@ -133,7 +133,7 @@ function MembersView({ tenantId }: { tenantId: string | undefined }) {
   return (
     <div>
       <Link className="back-link" to="/more">
-        More
+        ← More
       </Link>
       <h1>Members</h1>
 

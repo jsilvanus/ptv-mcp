@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { apiFetch, ApiError, errorMessage } from '../api/client';
 import type {
   ConnectionStatus,
@@ -10,6 +9,7 @@ import type {
 } from '../api/types';
 import { useTenants } from '../tenants/TenantContext';
 import { testOrganisationLabel } from '../ptv/testOrganisations';
+import { formatDateTime } from './formatDate';
 import { V11ApiUserForm } from './ptvConnections/V11ApiUserForm';
 import { V12ApiKeyForm } from './ptvConnections/V12ApiKeyForm';
 
@@ -132,9 +132,6 @@ function PtvConnectionsView({ tenant }: { tenant: TenantMembership | null }) {
 
   return (
     <div>
-      <Link className="back-link" to="/more">
-        More
-      </Link>
       <h1>PTV connections</h1>
       <p className="muted">
         Connect your PTV account to let this tool make changes on your behalf. Connections are
@@ -166,18 +163,18 @@ function PtvConnectionsView({ tenant }: { tenant: TenantMembership | null }) {
               <dl className="kv">
                 <div className="kv-row">
                   <dt>Connected</dt>
-                  <dd>{new Date(c.connectedAt).toLocaleString()}</dd>
+                  <dd>{formatDateTime(c.connectedAt)}</dd>
                 </div>
                 {c.tokenExpiresAt && (
                   <div className="kv-row">
                     <dt>Token expires</dt>
-                    <dd>{new Date(c.tokenExpiresAt).toLocaleString()}</dd>
+                    <dd>{formatDateTime(c.tokenExpiresAt)}</dd>
                   </div>
                 )}
                 {c.lastValidatedAt && (
                   <div className="kv-row">
                     <dt>Last validated</dt>
-                    <dd>{new Date(c.lastValidatedAt).toLocaleString()}</dd>
+                    <dd>{formatDateTime(c.lastValidatedAt)}</dd>
                   </div>
                 )}
               </dl>
@@ -216,7 +213,7 @@ function PtvConnectionsView({ tenant }: { tenant: TenantMembership | null }) {
             return (
               <li key={`v11-api-${c.environment}`}>
                 <div className="record-head">
-                  <strong className="record-title">v11 · {c.environment}</strong>
+                  <strong className="record-title">v11 API user · {c.environment}</strong>
                   <span className="chip ok">Configured</span>
                 </div>
                 <dl className="kv">
