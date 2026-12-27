@@ -354,7 +354,7 @@ export async function assignReviewItems(
   const candidates = reviewCandidatesOf(await deps.listMembers(ctx.tenantId));
   const reviewer = findReviewCandidate(candidates, input.reviewer);
   if (!reviewer) {
-    throw new ReviewCampaignError(notAReviewCandidateMessage(input.reviewer, candidates));
+    throw new ReviewCampaignError(notAReviewCandidateMessage(input.reviewer));
   }
   const itemIds = input.itemIds?.length ? input.itemIds : undefined;
   const assigned = await deps.reviewService.assignItems(

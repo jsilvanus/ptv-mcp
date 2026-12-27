@@ -370,14 +370,22 @@ describe('MCP HTTP transport', () => {
     const token = await fixtures.mcpToken(userId, otherTenantId);
 
     const client = await connectedClient(token);
-    await expect(
-      client.readResource({
+    const failure = await client
+      .readResource({
         uri: `ptv://${otherTenantId}/test/services/11111111-2222-3333-4444-555555555555`,
-      }),
-    ).rejects.toMatchObject({
+      })
+      .then(
+        () => {
+          throw new Error('the read was expected to be refused');
+        },
+        (err: unknown) => err as { code: number; message: string },
+      );
+    expect(failure).toMatchObject({
       code: -32603,
       message: expect.stringContaining('is not authorized'),
     });
+    // The refusal names the acting user only by reference, never by id (docs/mcp-personal-data.md).
+    expect(failure.message).not.toContain(userId);
     await client.close();
   });
 

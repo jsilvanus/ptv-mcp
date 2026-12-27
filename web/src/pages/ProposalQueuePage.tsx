@@ -8,6 +8,7 @@ import type {
   ProposalSummary,
 } from '../api/types';
 import { useTenants } from '../tenants/TenantContext';
+import { AssistantReferences } from './AssistantReferences';
 import { DiffView } from './DiffView';
 import { ProposalComments } from './ProposalComments';
 import { ProposalReviewers } from './ProposalReviewers';
@@ -311,6 +312,11 @@ export function ProposalQueuePage() {
               />
             )}
           </section>
+        </div>
+      )}
+      {tenantId && !listForbidden && !detailForbidden && (
+        <div className="queue-assistant">
+          <AssistantReferences key={tenantId} tenantId={tenantId} />
         </div>
       )}
     </div>

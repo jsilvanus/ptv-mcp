@@ -1119,3 +1119,42 @@ details > summary {
     justify-self: start;
   }
 }
+
+/* Names in the AI assistant (AssistantReferences): a disclosure under the queue. */
+.assistant-references {
+  margin-top: 20px;
+}
+
+.assistant-references > summary {
+  min-height: var(--target-size);
+  display: list-item;
+  align-items: center;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.assistant-list {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+}
+
+.assistant-item {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  padding: 6px 0;
+}
+
+.assistant-name,
+.assistant-reference {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* On phones the list and the detail take turns: the names sit with the list. */
+@media (max-width: 899px) {
+  .proposal-page.is-detail .queue-assistant {
+    display: none;
+  }
+}

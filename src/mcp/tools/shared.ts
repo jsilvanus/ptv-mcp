@@ -14,7 +14,11 @@ import { PtvAdapterResolutionError } from '../../ptv/registry.js';
 import type { ChangeValidator } from '../../validation/changeValidator.js';
 import type { ReviewDeps } from '../../reviews/reviewCampaigns.js';
 import type { FourEyesResolver } from '../authorization.js';
+import { ReviewsPendingError } from '../proposalQueue.js';
+import { ValidationFailedError } from '../proposalPipeline.js';
+import { maskContacts, type PeopleView } from '../people.js';
 import { GrantScopeError, type ReadToolContext, type ToolContext } from '../toolContext.js';
+import { DrizzleQueryError } from 'drizzle-orm';
 
 export type Extra = RequestHandlerExtra<ServerRequest, ServerNotification>;
 
@@ -26,7 +30,12 @@ export type Extra = RequestHandlerExtra<ServerRequest, ServerNotification>;
 export interface ToolDeps extends ReviewDeps {
   validator: ChangeValidator;
   requireFourEyes: FourEyesResolver;
+  /** The people view of this request's connection (see people.ts). */
+  people: PeopleFor;
 }
+
+/** The people view for one call; one per tenant and signed-in user within a server. */
+export type PeopleFor = (extra: Extra) => PeopleView;
 
 /**
  * Registers an OAuth-protected tool whose result is `run`'s value as
@@ -40,7 +49,11 @@ export type RegisterTool = <Shape extends ZodRawShapeCompat>(
 
 const oauthSecuritySchemes = [{ type: 'oauth2' as const, scopes: ['mcp'] }];
 
-export function toolRegistrar(server: McpServer, publicUrl?: string): RegisterTool {
+export function toolRegistrar(
+  server: McpServer,
+  publicUrl: string | undefined,
+  people: PeopleFor,
+): RegisterTool {
   return (name, config, run) => {
     const callback = async (
       args: Parameters<typeof run>[0],
@@ -49,7 +62,7 @@ export function toolRegistrar(server: McpServer, publicUrl?: string): RegisterTo
       try {
         return textResult(await run(args, extra));
       } catch (err) {
-        return errorResult(err, publicUrl);
+        return errorResult(err, publicUrl, viewOrUndefined(people, extra));
       }
     };
     // `securitySchemes` isn't in the SDK's config type yet; clients read it
@@ -71,13 +84,26 @@ export class AuthenticationRequiredError extends Error {
   }
 }
 
+export function viewOrUndefined(people: PeopleFor, extra: Extra): PeopleView | undefined {
+  try {
+    return people(extra);
+  } catch {
+    // No verified user: there are no references to hide, only contact details.
+    return undefined;
+  }
+}
+
 /**
  * Every business error this layer throws maps to a *tool* error
  * (`isError: true` in the result), not a protocol-level failure — an
  * agent calling e.g. `ptv_apply_changes` with an invalid proposal should
  * get back a readable reason, not a transport exception.
  */
-function errorResult(err: unknown, publicUrl?: string): CallToolResult {
+function errorResult(
+  err: unknown,
+  publicUrl: string | undefined,
+  view?: PeopleView,
+): CallToolResult {
   if (err instanceof AuthenticationRequiredError && publicUrl) {
     return {
       content: [{ type: 'text', text: 'Authentication required: no access token provided.' }],
@@ -89,14 +115,35 @@ function errorResult(err: unknown, publicUrl?: string): CallToolResult {
       isError: true,
     };
   }
-  return { content: [{ type: 'text', text: describeError(err) }], isError: true };
+  return { content: [{ type: 'text', text: describeError(err, view) }], isError: true };
 }
 
-function describeError(err: unknown): string {
-  if (err instanceof PtvAdapterResolutionError) {
-    return `${err.reason}: ${err.message}`;
+/**
+ * What the AI may read of an error: names and contact details never reach
+ * it (see people.ts), and a database error shows no SQL or parameters.
+ */
+export function describeError(err: unknown, view?: PeopleView): string {
+  const redact = (text: string) => (view ? view.redact(text) : maskContacts(text));
+  if (err instanceof DrizzleQueryError) return safeDatabaseMessage(err);
+  if (err instanceof ReviewsPendingError && view) return view.reviewsPending(err.waiting);
+  if (err instanceof ValidationFailedError) {
+    // Its text is about the PTV content itself (e.g. "Not an email address: x"), so only ids are replaced.
+    const message = err.message;
+    return view ? view.redactIds(message) : message;
   }
-  return err instanceof Error ? err.message : String(err);
+  if (err instanceof PtvAdapterResolutionError) {
+    return redact(`${err.reason}: ${err.message}`);
+  }
+  return redact(err instanceof Error ? err.message : String(err));
+}
+
+/** Postgres SQLSTATE 22P02 is an id that is not valid; other codes keep only the code. */
+export function safeDatabaseMessage(err: DrizzleQueryError): string {
+  const code = (err.cause as { code?: unknown } | undefined)?.code;
+  if (code === '22P02') return 'An id in the call is not valid.';
+  return typeof code === 'string'
+    ? `Database error, please try again. (${code})`
+    : 'Database error, please try again.';
 }
 
 /**
@@ -105,7 +152,7 @@ function describeError(err: unknown): string {
  * — never trust a `userId` supplied as a tool argument, since that would let
  * one authenticated caller act as anyone.
  */
-function actingUserId(extra: Extra): string {
+export function actingUserId(extra: Extra): string {
   const userId = extra.authInfo?.extra?.userId;
   if (typeof userId !== 'string' || userId === '') {
     throw new AuthenticationRequiredError();
@@ -114,7 +161,7 @@ function actingUserId(extra: Extra): string {
 }
 
 /** The organisation the token's `tenant_id` claim names, if the connection has one. */
-function grantedTenantOf(extra: Extra): string | undefined {
+export function grantedTenantOf(extra: Extra): string | undefined {
   const tenantId = extra.authInfo?.extra?.tenantId;
   return typeof tenantId === 'string' && tenantId !== '' ? tenantId : undefined;
 }

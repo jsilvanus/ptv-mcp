@@ -214,6 +214,13 @@ Every tool's `title` and annotations (`readOnlyHint`, `destructiveHint`,
 that can write to PTV (`ptv_resolve_proposal`, `ptv_apply_changes`) are
 destructive; proposal/review tools only change the MCP's own queue.
 
+Personal data stays out of the MCP (`docs/mcp-personal-data.md`): results
+that can name people go through the projections in `src/mcp/people.ts`
+(member references, masked contact details, database errors reduced to a
+safe text). A new tool that returns a proposal, comment, reviewer, campaign
+or review item must use them, and be listed in
+`src/mcp/people.integration.test.ts`.
+
 Tool registrations live in `src/mcp/tools/` (`readTools.ts`, `proposalTools.ts`, `reviewTools.ts`, with the `tool()` registrar and `toolContext` helpers in `shared.ts`) and resources in `src/mcp/resources.ts`; `mcpServer.ts` only builds their dependencies and composes them.
 
 ### Guides, skills and server instructions

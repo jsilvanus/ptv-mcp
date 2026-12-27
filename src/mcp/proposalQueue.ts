@@ -371,7 +371,8 @@ export async function commentOnProposal(
 }
 
 export class ReviewsPendingError extends Error {
-  constructor(waiting: ProposalReviewer[]) {
+  /** Required reviewers who have not approved yet (the MCP composes its message from these, see people.ts). */
+  constructor(public readonly waiting: ProposalReviewer[]) {
     super(
       `Waiting for required reviewers: ${waiting
         .map((reviewer) => `${reviewer.userName} (${reviewer.decision})`)
@@ -436,11 +437,9 @@ export function findReviewCandidate(
   );
 }
 
-/** Why `ref` can't be a reviewer, listing who can. */
-export function notAReviewCandidateMessage(ref: string, candidates: ReviewCandidate[]): string {
-  return `${ref} is not a Contributor (Ehdottaja) or above in this organisation. Possible reviewers: ${candidates
-    .map((candidate) => `${candidate.name} <${candidate.email}>`)
-    .join(', ')}`;
+/** Why `ref` can't be a reviewer. Names no one: the caller lists possible reviewers if it wants to. */
+export function notAReviewCandidateMessage(ref: string): string {
+  return `${ref} is not a Contributor (Ehdottaja) or above in this organisation.`;
 }
 
 /**
@@ -470,7 +469,7 @@ export async function requestReview(
   for (const reviewer of reviewers) {
     const match = findReviewCandidate(candidates, reviewer);
     if (!match) {
-      throw new InvalidReviewRequestError(notAReviewCandidateMessage(reviewer, candidates));
+      throw new InvalidReviewRequestError(notAReviewCandidateMessage(reviewer));
     }
     if (match.userId === proposal.proposedByUserId) {
       throw new InvalidReviewRequestError('The proposer cannot review their own proposal');

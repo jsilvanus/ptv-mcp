@@ -154,6 +154,13 @@ describe('proposal routes', () => {
     expect((candidates.json() as Array<{ userId: string }>).map((c) => c.userId).sort()).toEqual(
       [editor.userId, readerId].sort(),
     );
+    // The web UI still shows real names, and each candidate has the reference the
+    // signed-in user's assistant knows them by (`self` for the signed-in user).
+    const listed = candidates.json() as Array<{ userId: string; name: string; reference: string }>;
+    expect(listed.find((c) => c.userId === editor.userId)?.reference).toBe('self');
+    const readerRow = listed.find((c) => c.userId === readerId);
+    expect(readerRow?.reference).toMatch(/^member:[0-9A-HJKMNP-TV-Z]{8}$/);
+    expect(readerRow?.name).toBe('Reader');
     const viewerAsReviewer = await app.inject({
       method: 'POST',
       url: `/tenants/${editor.tenantId}/proposals/${first!.id}/reviewers`,
