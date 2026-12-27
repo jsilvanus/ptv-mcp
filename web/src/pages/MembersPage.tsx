@@ -129,58 +129,63 @@ export function MembersPage() {
       ) : loadError ? (
         <p className="error">{loadError}</p>
       ) : (
-        <table>
-          <thead>
-            <tr>
-              <th>Name</th>
-              <th>Email</th>
-              <th>Role</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {members.map((m) => (
-              <tr key={m.userId}>
-                <td>{m.name}</td>
-                <td>{m.email}</td>
-                <td>
-                  <select
-                    value={m.role}
-                    disabled={pendingUserId === m.userId}
-                    onChange={(e) => void handleRoleChange(m, e.target.value as MembershipRole)}
-                  >
-                    {ROLES.map((r) => (
-                      <option key={r} value={r}>
-                        {ROLE_LABELS[r]}
-                      </option>
-                    ))}
-                  </select>
-                </td>
-                <td>
-                  <button
-                    disabled={pendingUserId === m.userId}
-                    onClick={() => void handleRemove(m)}
-                  >
-                    Remove
-                  </button>
-                </td>
-              </tr>
-            ))}
-            {members.length === 0 && (
+        <div className="table-scroll">
+          <table>
+            <thead>
               <tr>
-                <td colSpan={4} className="muted">
-                  No members yet.
-                </td>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Role</th>
+                <th>Actions</th>
               </tr>
-            )}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {members.map((m) => (
+                <tr key={m.userId}>
+                  <td>{m.name}</td>
+                  <td>{m.email}</td>
+                  <td>
+                    <select
+                      value={m.role}
+                      disabled={pendingUserId === m.userId}
+                      onChange={(e) => void handleRoleChange(m, e.target.value as MembershipRole)}
+                    >
+                      {ROLES.map((r) => (
+                        <option key={r} value={r}>
+                          {ROLE_LABELS[r]}
+                        </option>
+                      ))}
+                    </select>
+                  </td>
+                  <td>
+                    <button
+                      disabled={pendingUserId === m.userId}
+                      onClick={() => void handleRemove(m)}
+                    >
+                      Remove
+                    </button>
+                  </td>
+                </tr>
+              ))}
+              {members.length === 0 && (
+                <tr>
+                  <td colSpan={4} className="muted">
+                    No members yet.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
       )}
       {rowError && <p className="error">{rowError}</p>}
 
       <h2 style={{ marginTop: 24 }}>Add a member</h2>
       <p className="muted">The user must already have an account before they can be added.</p>
-      <form onSubmit={handleAdd} style={{ display: 'flex', gap: 8, alignItems: 'end' }}>
+      <form
+        onSubmit={handleAdd}
+        style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'end' }}
+      >
         <input
           type="email"
           placeholder="Email"

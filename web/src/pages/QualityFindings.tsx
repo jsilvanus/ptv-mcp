@@ -13,39 +13,41 @@ export function QualityFindings({ findings }: { findings: QualityFinding[] }) {
     a.severity === b.severity ? 0 : a.severity === 'error' ? -1 : 1,
   );
   return (
-    <table>
-      <thead>
-        <tr>
-          <th>Check</th>
-          <th>Field</th>
-          <th>Finding</th>
-        </tr>
-      </thead>
-      <tbody>
-        {sorted.map((finding, index) => (
-          <tr key={`${finding.checkId}-${finding.field}-${finding.language ?? ''}-${index}`}>
-            <td>
-              <span className={finding.severity === 'error' ? 'error' : 'muted'}>
-                {finding.severity === 'error' ? 'Error' : 'Warning'}
-              </span>{' '}
-              {finding.checkId}
-            </td>
-            <td>
-              {finding.field}
-              {finding.language ? ` (${finding.language})` : ''}
-            </td>
-            <td>
-              {finding.message}
-              {finding.excerpt && (
-                <>
-                  <br />
-                  <span className="muted">“{finding.excerpt}”</span>
-                </>
-              )}
-            </td>
+    <div className="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Check</th>
+            <th>Field</th>
+            <th>Finding</th>
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {sorted.map((finding, index) => (
+            <tr key={`${finding.checkId}-${finding.field}-${finding.language ?? ''}-${index}`}>
+              <td>
+                <span className={finding.severity === 'error' ? 'error' : 'muted'}>
+                  {finding.severity === 'error' ? 'Error' : 'Warning'}
+                </span>{' '}
+                {finding.checkId}
+              </td>
+              <td>
+                {finding.field}
+                {finding.language ? ` (${finding.language})` : ''}
+              </td>
+              <td>
+                {finding.message}
+                {finding.excerpt && (
+                  <>
+                    <br />
+                    <span className="muted">“{finding.excerpt}”</span>
+                  </>
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }

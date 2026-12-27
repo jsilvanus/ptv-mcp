@@ -60,19 +60,21 @@ export function ChannelDetails({ entity, language }: { entity: PreviewEntity; la
 
   if (rows.length === 0) return null;
   return (
-    <table>
-      <tbody>
-        {rows.map(([label, values]) => (
-          <tr key={label}>
-            <th style={{ textAlign: 'left', verticalAlign: 'top' }}>{label}</th>
-            <td>
-              {values.map((value) => (
-                <div key={value}>{value}</div>
-              ))}
-            </td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    <div className="table-scroll">
+      <table>
+        <tbody>
+          {rows.map(([label, values]) => (
+            <tr key={label}>
+              <th style={{ textAlign: 'left', verticalAlign: 'top' }}>{label}</th>
+              <td>
+                {values.map((value) => (
+                  <div key={value}>{value}</div>
+                ))}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }

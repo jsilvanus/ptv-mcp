@@ -37,36 +37,41 @@ export function TenantsPage() {
       {loading ? (
         <p className="muted">Loading…</p>
       ) : (
-        <table>
-          <thead>
-            <tr>
-              <th>Name</th>
-              <th>Slug</th>
-              <th>Your role</th>
-            </tr>
-          </thead>
-          <tbody>
-            {tenants.map((t) => (
-              <tr key={t.tenantId}>
-                <td>{t.tenantName}</td>
-                <td>{t.tenantSlug}</td>
-                <td>{ROLE_LABELS[t.role]}</td>
-              </tr>
-            ))}
-            {tenants.length === 0 && (
+        <div className="table-scroll">
+          <table>
+            <thead>
               <tr>
-                <td colSpan={3} className="muted">
-                  You don't belong to any tenant yet — create one below.
-                </td>
+                <th>Name</th>
+                <th>Slug</th>
+                <th>Your role</th>
               </tr>
-            )}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {tenants.map((t) => (
+                <tr key={t.tenantId}>
+                  <td>{t.tenantName}</td>
+                  <td>{t.tenantSlug}</td>
+                  <td>{ROLE_LABELS[t.role]}</td>
+                </tr>
+              ))}
+              {tenants.length === 0 && (
+                <tr>
+                  <td colSpan={3} className="muted">
+                    You don't belong to any tenant yet — create one below.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
       )}
 
       <h2 style={{ marginTop: 24 }}>Create a tenant</h2>
       <p className="muted">Creating a tenant makes you its Tenant Admin.</p>
-      <form onSubmit={handleCreate} style={{ display: 'flex', gap: 8, alignItems: 'end' }}>
+      <form
+        onSubmit={handleCreate}
+        style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'end' }}
+      >
         <input
           placeholder="Tenant name"
           required

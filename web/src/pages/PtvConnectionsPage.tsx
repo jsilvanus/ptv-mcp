@@ -127,86 +127,88 @@ export function PtvConnectionsPage() {
       {loading ? (
         <p className="muted">Loading…</p>
       ) : (
-        <table>
-          <thead>
-            <tr>
-              <th>API version</th>
-              <th>Environment</th>
-              <th>Status</th>
-              <th>Connected</th>
-              <th>Token expires</th>
-              <th>Last validated</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            {connections.map((c) => (
-              <tr key={`${c.apiVersion}-${c.environment}`}>
-                <td>{c.apiVersion}</td>
-                <td>{c.environment}</td>
-                <td>{c.revokedAt ? 'Disconnected' : 'Active'}</td>
-                <td>{new Date(c.connectedAt).toLocaleString()}</td>
-                <td>{c.tokenExpiresAt ? new Date(c.tokenExpiresAt).toLocaleString() : '—'}</td>
-                <td>{c.lastValidatedAt ? new Date(c.lastValidatedAt).toLocaleString() : '—'}</td>
-                <td>
-                  {!c.revokedAt && (
-                    <button
-                      onClick={() => void handleDisconnect(c.environment)}
-                      disabled={disconnectingEnv === c.environment}
-                    >
-                      {disconnectingEnv === c.environment ? 'Disconnecting…' : 'Disconnect'}
-                    </button>
-                  )}
-                </td>
+        <div className="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>API version</th>
+                <th>Environment</th>
+                <th>Status</th>
+                <th>Connected</th>
+                <th>Token expires</th>
+                <th>Last validated</th>
+                <th></th>
               </tr>
-            ))}
-            {v12Connections.map((c) => (
-              <tr key={`v12-${c.environment}`}>
-                <td>{c.apiVersion}</td>
-                <td>{c.environment}</td>
-                <td>Configured</td>
-                <td>—</td>
-                <td>—</td>
-                <td>—</td>
-                <td>Read access</td>
-              </tr>
-            ))}
-            {v11ApiUsers.map((c) => (
-              <tr key={`v11-api-${c.environment}`}>
-                <td>v11 (API user)</td>
-                <td>{c.environment}</td>
-                <td>
-                  {c.username ?? 'Configured'}
-                  {c.organisationId && (
-                    <div className="muted">
-                      {testOrganisationLabel(c.organisationId) ?? c.organisationId}
-                    </div>
-                  )}
-                </td>
-                <td>—</td>
-                <td>—</td>
-                <td>—</td>
-                <td>{c.supportsWrite ? 'Read & write' : 'Read access'}</td>
-              </tr>
-            ))}
-            {connections.length === 0 &&
-              v12Connections.length === 0 &&
-              v11ApiUsers.length === 0 && (
-                <tr>
-                  <td colSpan={7} className="muted">
-                    No PTV connections yet — connect one below.
+            </thead>
+            <tbody>
+              {connections.map((c) => (
+                <tr key={`${c.apiVersion}-${c.environment}`}>
+                  <td>{c.apiVersion}</td>
+                  <td>{c.environment}</td>
+                  <td>{c.revokedAt ? 'Disconnected' : 'Active'}</td>
+                  <td>{new Date(c.connectedAt).toLocaleString()}</td>
+                  <td>{c.tokenExpiresAt ? new Date(c.tokenExpiresAt).toLocaleString() : '—'}</td>
+                  <td>{c.lastValidatedAt ? new Date(c.lastValidatedAt).toLocaleString() : '—'}</td>
+                  <td>
+                    {!c.revokedAt && (
+                      <button
+                        onClick={() => void handleDisconnect(c.environment)}
+                        disabled={disconnectingEnv === c.environment}
+                      >
+                        {disconnectingEnv === c.environment ? 'Disconnecting…' : 'Disconnect'}
+                      </button>
+                    )}
                   </td>
                 </tr>
-              )}
-          </tbody>
-        </table>
+              ))}
+              {v12Connections.map((c) => (
+                <tr key={`v12-${c.environment}`}>
+                  <td>{c.apiVersion}</td>
+                  <td>{c.environment}</td>
+                  <td>Configured</td>
+                  <td>—</td>
+                  <td>—</td>
+                  <td>—</td>
+                  <td>Read access</td>
+                </tr>
+              ))}
+              {v11ApiUsers.map((c) => (
+                <tr key={`v11-api-${c.environment}`}>
+                  <td>v11 (API user)</td>
+                  <td>{c.environment}</td>
+                  <td>
+                    {c.username ?? 'Configured'}
+                    {c.organisationId && (
+                      <div className="muted">
+                        {testOrganisationLabel(c.organisationId) ?? c.organisationId}
+                      </div>
+                    )}
+                  </td>
+                  <td>—</td>
+                  <td>—</td>
+                  <td>—</td>
+                  <td>{c.supportsWrite ? 'Read & write' : 'Read access'}</td>
+                </tr>
+              ))}
+              {connections.length === 0 &&
+                v12Connections.length === 0 &&
+                v11ApiUsers.length === 0 && (
+                  <tr>
+                    <td colSpan={7} className="muted">
+                      No PTV connections yet — connect one below.
+                    </td>
+                  </tr>
+                )}
+            </tbody>
+          </table>
+        </div>
       )}
 
       <V12ApiKeyForm tenant={currentTenant} onSaved={setV12Connections} />
       <V11ApiUserForm tenant={currentTenant} onSaved={setV11ApiUsers} />
 
       <h2 style={{ marginTop: 24 }}>Connect a PTV v11 account</h2>
-      <div style={{ display: 'flex', gap: 8 }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
         {ENVIRONMENTS.map((environment) => {
           const active = activeConnectionFor(environment);
           return (

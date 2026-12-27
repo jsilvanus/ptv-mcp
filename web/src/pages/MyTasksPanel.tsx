@@ -51,34 +51,36 @@ export function MyTasksPanel({ tenantId }: { tenantId: string }) {
             ))}
           </ul>
           {tasks.changesToHandle.length > 0 && (
-            <table>
-              <thead>
-                <tr>
-                  <th>Suggested change</th>
-                  <th>Status</th>
-                  <th>Reviewers</th>
-                  <th>From review</th>
-                </tr>
-              </thead>
-              <tbody>
-                {tasks.changesToHandle.map((change) => (
-                  <tr key={change.id}>
-                    <td>
-                      <Link to={`/tenants/${tenantId}/proposals`}>
-                        {PROPOSAL_KIND_LABELS[change.kind]} · {change.serviceId || 'new service'}
-                      </Link>
-                    </td>
-                    <td>{READINESS_LABELS[change.readiness]}</td>
-                    <td>
-                      {change.reviewers.length === 0
-                        ? '–'
-                        : change.reviewers.map((r) => `${r.userName}: ${r.decision}`).join(', ')}
-                    </td>
-                    <td>{change.reviewItemId ? 'yes' : '–'}</td>
+            <div className="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Suggested change</th>
+                    <th>Status</th>
+                    <th>Reviewers</th>
+                    <th>From review</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {tasks.changesToHandle.map((change) => (
+                    <tr key={change.id}>
+                      <td>
+                        <Link to={`/tenants/${tenantId}/proposals`}>
+                          {PROPOSAL_KIND_LABELS[change.kind]} · {change.serviceId || 'new service'}
+                        </Link>
+                      </td>
+                      <td>{READINESS_LABELS[change.readiness]}</td>
+                      <td>
+                        {change.reviewers.length === 0
+                          ? '–'
+                          : change.reviewers.map((r) => `${r.userName}: ${r.decision}`).join(', ')}
+                      </td>
+                      <td>{change.reviewItemId ? 'yes' : '–'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </>
       )}

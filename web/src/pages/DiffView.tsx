@@ -46,36 +46,38 @@ export function DiffView({ diff }: { diff: ServiceDiffEntry[] }) {
     return <p className="muted">No field changes in this proposal.</p>;
   }
   return (
-    <table>
-      <thead>
-        <tr>
-          <th>Field</th>
-          <th>Before</th>
-          <th>After</th>
-        </tr>
-      </thead>
-      <tbody>
-        {diff.map((entry) =>
-          isCodeListField(entry.field) ? (
-            <tr key={entry.field}>
-              <td title={entry.field}>{fieldLabel(entry.field)}</td>
-              <td colSpan={2}>
-                <CodeListChange before={entry.before} after={entry.after} />
-              </td>
-            </tr>
-          ) : (
-            <tr key={entry.field}>
-              <td title={entry.field}>{fieldLabel(entry.field)}</td>
-              <td className="muted" style={{ whiteSpace: 'pre-wrap' }}>
-                {formatFieldValue(entry.field, entry.before)}
-              </td>
-              <td style={{ whiteSpace: 'pre-wrap' }}>
-                {formatFieldValue(entry.field, entry.after)}
-              </td>
-            </tr>
-          ),
-        )}
-      </tbody>
-    </table>
+    <div className="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Field</th>
+            <th>Before</th>
+            <th>After</th>
+          </tr>
+        </thead>
+        <tbody>
+          {diff.map((entry) =>
+            isCodeListField(entry.field) ? (
+              <tr key={entry.field}>
+                <td title={entry.field}>{fieldLabel(entry.field)}</td>
+                <td colSpan={2}>
+                  <CodeListChange before={entry.before} after={entry.after} />
+                </td>
+              </tr>
+            ) : (
+              <tr key={entry.field}>
+                <td title={entry.field}>{fieldLabel(entry.field)}</td>
+                <td className="muted" style={{ whiteSpace: 'pre-wrap' }}>
+                  {formatFieldValue(entry.field, entry.before)}
+                </td>
+                <td style={{ whiteSpace: 'pre-wrap' }}>
+                  {formatFieldValue(entry.field, entry.after)}
+                </td>
+              </tr>
+            ),
+          )}
+        </tbody>
+      </table>
+    </div>
   );
 }
