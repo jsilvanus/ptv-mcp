@@ -1,70 +1,78 @@
+import { Link } from 'react-router-dom';
 import type { ReviewItem } from '../../api/types';
-import { KIND_LABELS, STATUS_LABELS } from './labels';
+import { KIND_LABELS, STATUS_LABELS, checkSummary } from './labels';
 
-function counts(item: ReviewItem): string {
-  const errors = item.findings.filter((f) => f.severity === 'error').length;
-  const warnings = item.findings.length - errors;
-  if (item.findings.length === 0) return '–';
-  return `${errors} errors, ${warnings} warnings`;
-}
-
-/** Review items as a table; `selectable` adds the checkboxes for assigning. */
+/**
+ * A campaign's items: a grid with aligned columns on computers, rows on
+ * phones. Checkboxes (when `selectable`) have their own label, separate from
+ * the link to the item.
+ */
 export function ItemTable({
+  tenantId,
   items,
-  selectedId,
-  onSelect,
   selectable,
 }: {
+  tenantId: string;
   items: ReviewItem[];
-  selectedId: string | null;
-  onSelect(id: string): void;
   selectable?: { selected: Set<string>; toggle(id: string): void };
 }) {
+  const selectClass = selectable ? ' is-selectable' : '';
   return (
-    <div className="table-scroll">
-      <table>
-        <thead>
-          <tr>
-            {selectable && <th />}
-            <th>Content</th>
-            <th>Kind</th>
-            <th>Reviewer</th>
-            <th>Status</th>
-            <th>Automated checks</th>
-          </tr>
-        </thead>
-        <tbody>
-          {items.map((item) => (
-            <tr key={item.id}>
-              {selectable && (
-                <td>
-                  <input
-                    type="checkbox"
-                    aria-label={`Select ${item.targetName}`}
-                    checked={selectable.selected.has(item.id)}
-                    onChange={() => selectable.toggle(item.id)}
-                  />
-                </td>
-              )}
-              <td>
-                <button onClick={() => onSelect(item.id)} disabled={item.id === selectedId}>
-                  {item.targetName}
-                </button>
-              </td>
-              <td>
+    <div className={`review-table${selectClass}`}>
+      <div className="review-table-head" aria-hidden="true">
+        {selectable && <span />}
+        <span>Content</span>
+        <span>Kind</span>
+        <span>Reviewer</span>
+        <span>Status</span>
+        <span>Automated checks</span>
+        <span>Proposals</span>
+      </div>
+      <ul className="row-list review-table-rows">
+        {items.map((item) => (
+          <li key={item.id} className={`review-table-row${selectClass}`}>
+            {selectable && (
+              <label className="item-select">
+                <input
+                  type="checkbox"
+                  checked={selectable.selected.has(item.id)}
+                  onChange={() => selectable.toggle(item.id)}
+                />
+                <span className="visually-hidden">Select {item.targetName}</span>
+              </label>
+            )}
+            <div className="item-cells">
+              <Link
+                className="item-name"
+                to={`/tenants/${tenantId}/reviews/items/${item.id}?from=campaign`}
+              >
+                {item.targetName}
+              </Link>
+              <span className="item-cell">
+                <span className="item-label">Kind: </span>
                 {KIND_LABELS[item.targetKind]}
                 {item.channelType ? ` (${item.channelType})` : ''}
-              </td>
-              <td>{item.assigneeName ?? <span className="muted">unassigned</span>}</td>
-              <td>
+              </span>
+              <span className="item-cell">
+                <span className="item-label">Reviewer: </span>
+                {item.assigneeName ?? <span className="muted">unassigned</span>}
+              </span>
+              <span className="item-cell">
+                <span className="item-label">Status: </span>
                 {STATUS_LABELS[item.status]}
-                {item.proposals.length > 0 && ` · ${item.proposals.length} proposal(s)`}
-              </td>
-              <td>{counts(item)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+              </span>
+              <span className="item-cell">
+                <span className="item-label">Checks: </span>
+                {item.findings.length === 0 ? '–' : checkSummary(item.findings)}
+              </span>
+              <span className="item-cell">
+                <span className="item-label">Proposals: </span>
+                {item.proposals.length}
+              </span>
+            </div>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

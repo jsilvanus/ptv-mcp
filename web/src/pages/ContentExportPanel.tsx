@@ -42,15 +42,18 @@ export function ContentExportPanel({ tenantId }: { tenantId: string }) {
   }
 
   return (
-    <section className="card" style={{ marginTop: 16 }}>
-      <h2 style={{ marginTop: 0 }}>Content report (Excel)</h2>
+    <div>
       <p className="muted">
         The organisation's organisations, services, channels and connections as PTV has them, with
         the automated check findings. DVV reviews this report before it issues IN-API production
         credentials.
       </p>
-      {error && <p className="error">{error}</p>}
-      <form onSubmit={(e) => void download(e)}>
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
+      <form className="stack-form" onSubmit={(e) => void download(e)}>
         <label htmlFor="export-org">PTV organisation id</label>
         <input
           id="export-org"
@@ -74,6 +77,6 @@ export function ContentExportPanel({ tenantId }: { tenantId: string }) {
           </button>
         </p>
       </form>
-    </section>
+    </div>
   );
 }

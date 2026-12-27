@@ -15,7 +15,7 @@ import { ProposalReviewers } from './ProposalReviewers';
 import { ProposalPreview } from './ProposalPreview';
 import { ManualPublishPanel } from './ManualPublishPanel';
 import { QualityFindings } from './QualityFindings';
-import { PROPOSAL_KIND_LABELS } from './ptvLabels';
+import { PROPOSAL_KIND_LABELS, PROPOSAL_STATUS_LABELS as STATUS_LABELS } from './ptvLabels';
 import { proposalTitle } from './proposalTitle';
 import { roleAtLeast } from '../auth/roles';
 
@@ -39,15 +39,6 @@ function parseFilter(value: string | null): StatusFilter {
   return 'pending';
 }
 
-/** What people see for each status; the API still gets the lowercase value. */
-const STATUS_LABELS: Record<ProposalStatus, string> = {
-  pending: 'Pending',
-  applying: 'Applying',
-  approved: 'Approved',
-  rejected: 'Rejected',
-  applied: 'Applied',
-  failed: 'Failed',
-};
 const WAITING_LABEL = 'Waiting for my review';
 
 const STATUS_CHIP: Record<ProposalStatus, string> = {

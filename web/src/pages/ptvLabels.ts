@@ -1,4 +1,4 @@
-import type { CodeListEntry, ProposalKind } from '../api/types';
+import type { CodeListEntry, ProposalKind, ProposalStatus } from '../api/types';
 
 /** What a proposal does, by its kind. */
 export const PROPOSAL_KIND_LABELS: Record<ProposalKind, string> = {
@@ -88,3 +88,13 @@ export function codeEntryLabel(entry: CodeListEntry): string {
 export function codeEntryKey(entry: CodeListEntry): string {
   return entry.uri ?? entry.code ?? JSON.stringify(entry);
 }
+
+/** What a proposal's status means to people; the API keeps the lowercase value. */
+export const PROPOSAL_STATUS_LABELS: Record<ProposalStatus, string> = {
+  pending: 'Pending',
+  applying: 'Applying',
+  approved: 'Approved',
+  rejected: 'Rejected',
+  applied: 'Applied',
+  failed: 'Failed',
+};

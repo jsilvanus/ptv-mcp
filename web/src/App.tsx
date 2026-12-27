@@ -11,6 +11,8 @@ import { PtvConnectionsPage } from './pages/PtvConnectionsPage';
 import { PtvCallbackPage } from './pages/PtvCallbackPage';
 import { AuditLogPage } from './pages/AuditLogPage';
 import { ReviewCampaignsPage } from './pages/ReviewCampaignsPage';
+import { ReviewItemPage } from './pages/ReviewItemPage';
+import { ReviewCampaignPage } from './pages/ReviewCampaignPage';
 import { ProposalQueuePage } from './pages/ProposalQueuePage';
 import { MorePage } from './pages/MorePage';
 import { HomeRedirect } from './components/HomeRedirect';
@@ -56,6 +58,11 @@ export default function App() {
               element={<ProposalQueuePage />}
             />
             <Route path="/tenants/:tenantId/reviews" element={<ReviewCampaignsPage />} />
+            <Route path="/tenants/:tenantId/reviews/items/:itemId" element={<ReviewItemPage />} />
+            <Route
+              path="/tenants/:tenantId/reviews/campaigns/:campaignId"
+              element={<ReviewCampaignPage />}
+            />
             <Route path="/members" element={<CurrentTenantRedirect suffix="/members" />} />
             <Route path="/audit-log" element={<CurrentTenantRedirect suffix="/audit-log" />} />
             <Route path="/proposals" element={<CurrentTenantRedirect suffix="/proposals" />} />
