@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clientNotice } from './oauthRoutes.js';
+import { clientNotice, html } from './oauthRoutes.js';
 
 describe('clientNotice', () => {
   it('escapes the client name', () => {
@@ -54,5 +54,17 @@ describe('clientNotice', () => {
   it('escapes a raw redirect value that is not a URL', () => {
     const notice = clientNotice(null, 'urn:ptv-mcp:test-client', '"><img src=x>');
     expect(notice).not.toContain('<img');
+  });
+});
+
+describe('html page shell', () => {
+  it('is a phone-ready page: lang, viewport meta, no scripts, both colour schemes', () => {
+    const page = html('<h1>Sign in</h1>');
+    expect(page).toContain('<html lang="en">');
+    expect(page).toContain('<meta name="viewport" content="width=device-width, initial-scale=1">');
+    expect(page).toContain('color-scheme:light dark');
+    expect(page).toContain('prefers-color-scheme:dark');
+    expect(page).not.toMatch(/<script/i);
+    expect(page).not.toMatch(/<link\b/i);
   });
 });

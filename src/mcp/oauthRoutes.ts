@@ -208,9 +208,33 @@ export function setFrameProtection(reply: { header: (name: string, value: string
   reply.header('x-frame-options', 'DENY');
 }
 
+/**
+ * The sign-in, connection and error pages. Inline CSS only (no scripts, no
+ * external files). Phones get full-width controls of at least 44px and 16px
+ * text (no zoom on focus); both colour schemes keep text, borders and buttons
+ * at 4.5:1 or more.
+ */
 export function html(body: string) {
-  return `<!doctype html><html><head><meta charset="utf-8"><title>ptv-mcp login</title>
-<style>body{font-family:system-ui;max-width:420px;margin:8rem auto;padding:2rem}input{display:block;width:100%;box-sizing:border-box;margin:.5rem 0 1rem;padding:.7rem}button,a.sso{padding:.7rem 1.2rem}a.sso{display:inline-block;border:1px solid #333;border-radius:4px;color:inherit;text-decoration:none}p.error{color:#b00020}</style>
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>ptv-mcp login</title>
+<style>
+:root{color-scheme:light dark;--text:#1d1d22;--bg:#ffffff;--border:#767380;--accent:#5b21b6;--accent-text:#ffffff;--danger:#a4001d}
+@media (prefers-color-scheme:dark){:root{--text:#e6e6ea;--bg:#16171d;--border:#8c8a96;--accent:#c084fc;--accent-text:#16171d;--danger:#fca5a5}}
+*{box-sizing:border-box}
+body{font:16px/1.5 system-ui,'Segoe UI',Roboto,sans-serif;color:var(--text);background:var(--bg);margin:0 auto;padding:1.5rem 1rem;max-width:420px;overflow-wrap:anywhere}
+h1{font-size:1.5rem;line-height:1.2;margin:.25rem 0 1rem}
+p{margin:.5rem 0}
+code{overflow-wrap:anywhere}
+label{display:block;font-weight:600;margin-top:1rem}
+input,select{display:block;width:100%;max-width:100%;min-height:44px;font:inherit;font-size:16px;color:var(--text);background:var(--bg);margin:.35rem 0 0;padding:.5rem .75rem;border:1px solid var(--border);border-radius:6px}
+button,a.sso{display:flex;align-items:center;justify-content:center;width:100%;min-height:44px;margin-top:1.25rem;padding:.6rem 1.2rem;font:inherit;font-weight:600;color:var(--accent-text);background:var(--accent);border:1px solid var(--accent);border-radius:6px;text-decoration:none;cursor:pointer}
+a.sso{margin-top:.5rem}
+a{color:var(--accent)}
+details{margin-top:1.5rem}
+summary{display:list-item;min-height:44px;padding:.5rem 0;cursor:pointer}
+p.error{color:var(--danger);font-weight:600}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (min-width:600px){body{padding:3rem 1.5rem}button,a.sso{width:auto;display:inline-flex}}
+</style>
 </head><body>${body}</body></html>`;
 }
 
