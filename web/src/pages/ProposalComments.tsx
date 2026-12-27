@@ -62,7 +62,7 @@ export function ProposalComments({
           maxLength={4000}
           placeholder="Write a comment"
         />
-        <button type="submit" disabled={sending || !draft.trim()}>
+        <button type="submit" className="comment-submit" disabled={sending || !draft.trim()}>
           {sending ? 'Sending…' : 'Add comment'}
         </button>
       </form>

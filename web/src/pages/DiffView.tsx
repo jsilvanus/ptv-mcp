@@ -49,21 +49,25 @@ export function DiffView({ diff }: { diff: ServiceDiffEntry[] }) {
     <div className="diff-list">
       {diff.map((entry) => (
         <section key={entry.field} className="diff-field">
-          <h4 title={entry.field}>{fieldLabel(entry.field)}</h4>
-          {isCodeListField(entry.field) ? (
-            <CodeListChange before={entry.before} after={entry.after} />
-          ) : (
-            <div className="diff-sides">
-              <div className="diff-side">
-                <span className="diff-side-label muted">Before</span>
-                <div className="muted pre">{formatFieldValue(entry.field, entry.before)}</div>
+          <h4 className="diff-heading" title={entry.field}>
+            {fieldLabel(entry.field)}
+          </h4>
+          <div className="diff-body">
+            {isCodeListField(entry.field) ? (
+              <CodeListChange before={entry.before} after={entry.after} />
+            ) : (
+              <div className="diff-sides">
+                <div className="diff-side">
+                  <span className="diff-side-label muted">Before</span>
+                  <div className="muted pre">{formatFieldValue(entry.field, entry.before)}</div>
+                </div>
+                <div className="diff-side">
+                  <span className="diff-side-label diff-after-label">After</span>
+                  <div className="pre">{formatFieldValue(entry.field, entry.after)}</div>
+                </div>
               </div>
-              <div className="diff-side">
-                <span className="diff-side-label">After</span>
-                <div className="pre">{formatFieldValue(entry.field, entry.after)}</div>
-              </div>
-            </div>
-          )}
+            )}
+          </div>
         </section>
       ))}
     </div>

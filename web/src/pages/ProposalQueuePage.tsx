@@ -38,6 +38,17 @@ function parseFilter(value: string | null): StatusFilter {
   return 'pending';
 }
 
+/** What people see for each status; the API still gets the lowercase value. */
+const STATUS_LABELS: Record<ProposalStatus, string> = {
+  pending: 'Pending',
+  applying: 'Applying',
+  approved: 'Approved',
+  rejected: 'Rejected',
+  applied: 'Applied',
+  failed: 'Failed',
+};
+const WAITING_LABEL = 'Waiting for my review';
+
 const STATUS_CHIP: Record<ProposalStatus, string> = {
   pending: 'warn',
   applying: 'neutral',
@@ -200,7 +211,7 @@ export function ProposalQueuePage() {
 
   return (
     <div className={`proposal-page ${proposalId ? 'is-detail' : 'is-list'}`}>
-      <h1>Proposal queue</h1>
+      <h1 className="queue-heading">Proposal queue</h1>
 
       {listForbidden || detailForbidden ? (
         <p className="error">You don't have permission to review this tenant's proposals.</p>
@@ -214,10 +225,10 @@ export function ProposalQueuePage() {
               value={status}
               onChange={(e) => setSearchParams({ status: e.target.value })}
             >
-              <option value={WAITING_FOR_ME}>waiting for my review</option>
+              <option value={WAITING_FOR_ME}>{WAITING_LABEL}</option>
               {STATUSES.map((value) => (
                 <option key={value} value={value}>
-                  {value}
+                  {STATUS_LABELS[value]}
                 </option>
               ))}
             </select>
@@ -231,7 +242,7 @@ export function ProposalQueuePage() {
               <p className="muted">
                 {status === WAITING_FOR_ME
                   ? 'Nothing is waiting for your review.'
-                  : `No proposals with status "${status}".`}
+                  : `No proposals with status "${STATUS_LABELS[status as ProposalStatus]}".`}
               </p>
             ) : (
               <ul className="row-list proposal-rows">
@@ -245,12 +256,30 @@ export function ProposalQueuePage() {
                       }}
                       aria-current={proposal.id === proposalId ? 'page' : undefined}
                     >
-                      <span className="proposal-row-title">{proposalTitle(proposal)}</span>
-                      <span className="muted">
-                        {PROPOSAL_KIND_LABELS[proposal.kind]} · proposed{' '}
-                        {new Date(proposal.createdAt).toLocaleDateString('fi-FI')}
-                        {proposal.environment === 'test' ? ' · Test' : ''}
+                      <span className="proposal-row-text">
+                        <span className="proposal-row-title">{proposalTitle(proposal)}</span>
+                        <span className="muted">
+                          {PROPOSAL_KIND_LABELS[proposal.kind]} · proposed{' '}
+                          {new Date(proposal.createdAt).toLocaleDateString('fi-FI')}
+                          {proposal.environment === 'test' ? ' · Test' : ''}
+                        </span>
                       </span>
+                      <svg
+                        className="row-chevron"
+                        aria-hidden="true"
+                        width="16"
+                        height="16"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          d="M9 6l6 6-6 6"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      </svg>
                     </Link>
                   </li>
                 ))}
@@ -365,7 +394,7 @@ function ProposalDetailPane({
       <h2 className="proposal-title">{proposalTitle(d)}</h2>
       <p className="chips">
         <span className="chip neutral">{PROPOSAL_KIND_LABELS[d.kind]}</span>
-        <span className={`chip ${STATUS_CHIP[d.status]}`}>{d.status}</span>
+        <span className={`chip ${STATUS_CHIP[d.status]}`}>{STATUS_LABELS[d.status]}</span>
         <span className="chip neutral">{d.environment === 'test' ? 'Test' : 'Production'}</span>
       </p>
       {shown.error && (
@@ -436,13 +465,6 @@ function ProposalDetailPane({
         <section className="decision" aria-labelledby={`decision-${proposalId}`}>
           <h3 id={`decision-${proposalId}`}>Your decision</h3>
           <div className="action-row">
-            <button
-              className="primary"
-              disabled={busy}
-              onClick={() => onResolve('approve_and_export')}
-            >
-              {resolving === 'approve_and_export' ? 'Resolving…' : 'Approve + export'}
-            </button>
             {canApply && (
               <button
                 className="primary"
@@ -452,7 +474,14 @@ function ProposalDetailPane({
                 {resolving === 'approve_and_apply' ? 'Resolving…' : 'Approve + apply'}
               </button>
             )}
-            <button disabled={busy} onClick={() => onResolve('reject')}>
+            <button
+              className={canApply ? undefined : 'primary'}
+              disabled={busy}
+              onClick={() => onResolve('approve_and_export')}
+            >
+              {resolving === 'approve_and_export' ? 'Resolving…' : 'Approve + export'}
+            </button>
+            <button className="danger" disabled={busy} onClick={() => onResolve('reject')}>
               {resolving === 'reject' ? 'Resolving…' : 'Reject'}
             </button>
           </div>

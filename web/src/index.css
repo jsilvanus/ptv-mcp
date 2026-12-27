@@ -818,22 +818,50 @@ a.button.sign-in-button,
   margin-top: 8px;
 }
 
+.proposal-rows li + li {
+  border-top: 1px solid var(--border);
+}
+
 .proposal-row {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
+  align-items: center;
+  gap: 12px;
   min-height: 60px;
-  padding: 10px 12px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 0;
   background: var(--bg);
   color: var(--text);
   text-decoration: none;
 }
 
+.proposal-row:hover {
+  background: var(--bg-subtle);
+}
+
 .proposal-row[aria-current='page'] {
-  border-color: var(--accent);
   background: var(--accent-soft);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.proposal-row-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.row-chevron {
+  display: none;
+  flex: none;
+  color: var(--text-muted);
+}
+
+@media (max-width: 899px) {
+  .row-chevron {
+    display: block;
+  }
 }
 
 .proposal-row-title {
@@ -959,7 +987,7 @@ a.button.sign-in-button,
   }
 }
 
-/* Before / After: stacked, side by side when the field's own box is 600px or more. */
+/* Before / After: a card per field; side by side when the card is 480px or more. */
 .diff-list {
   display: grid;
   gap: 12px;
@@ -967,25 +995,46 @@ a.button.sign-in-button,
 
 .diff-field {
   container-type: inline-size;
-  border-bottom: 1px solid var(--border);
-  padding-bottom: 10px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--bg);
 }
 
-.diff-field h4 {
-  margin: 0 0 4px;
+.diff-heading {
+  margin: 0;
+  padding: 10px 14px;
+  font-size: 15px;
+  font-weight: 600;
+  background: var(--bg-subtle);
+  border-bottom: 1px solid var(--border);
+}
+
+.diff-body {
+  padding: 12px 14px;
 }
 
 .diff-sides {
   display: grid;
-  gap: 8px;
+  gap: 10px;
+}
+
+.diff-side {
+  min-width: 0;
 }
 
 .diff-side-label {
   display: block;
   font-size: 13px;
+  font-weight: 600;
 }
 
-@container (min-width: 600px) {
+/* Accent text on the card background: 4.5:1 or more in both themes. */
+.diff-after-label {
+  color: var(--accent);
+}
+
+@container (min-width: 480px) {
   .diff-sides {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
@@ -1020,5 +1069,53 @@ a.button.sign-in-button,
 
   .segmented button {
     flex: 1;
+  }
+}
+
+/* Destructive actions: danger text and border. */
+button.danger {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+
+/* Disclosure triangles stay visible (summary is a list item, not flex). */
+details > summary {
+  display: list-item;
+  cursor: pointer;
+}
+
+.tech-details summary {
+  display: list-item;
+  list-style-position: inside;
+}
+
+@media (max-width: 899px) {
+  /* Phones: the list and the detail are plain content, not cards. */
+  .proposal-page .proposal-list,
+  .proposal-page .proposal-detail {
+    border: 0;
+    background: transparent;
+    padding: 0;
+  }
+
+  /* The detail's title is the page heading on phones. */
+  .proposal-page.is-detail .queue-heading {
+    display: none;
+  }
+
+  .proposal-title {
+    font-size: 26px;
+    line-height: 1.2;
+  }
+
+  .comment-submit {
+    width: 100%;
+    min-height: 48px;
+  }
+}
+
+@media (min-width: 900px) {
+  .comment-submit {
+    justify-self: start;
   }
 }
