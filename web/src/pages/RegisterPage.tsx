@@ -34,7 +34,7 @@ export function RegisterPage() {
   }
 
   return (
-    <div className="card" style={{ maxWidth: 360, margin: '80px auto' }}>
+    <div className="card auth-card">
       <h1>Register</h1>
       <form onSubmit={handleSubmit}>
         <p>
@@ -76,7 +76,7 @@ export function RegisterPage() {
           />
         </p>
         {error && <p className="error">{error}</p>}
-        <button type="submit" className="primary" disabled={submitting}>
+        <button type="submit" className="primary auth-submit" disabled={submitting}>
           {submitting ? 'Registering…' : 'Register'}
         </button>
       </form>

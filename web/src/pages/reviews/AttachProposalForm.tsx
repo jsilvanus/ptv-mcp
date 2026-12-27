@@ -13,7 +13,7 @@ export function AttachProposalForm({
 }) {
   const [proposalId, setProposalId] = useState('');
   return (
-    <p style={{ display: 'flex', gap: 8, alignItems: 'end', flexWrap: 'wrap' }}>
+    <p style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'end' }}>
       <span>
         <label htmlFor="attach-proposal">Attach a draft proposal for the reviewer</label>
         <br />

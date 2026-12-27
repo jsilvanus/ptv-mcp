@@ -39,7 +39,7 @@ export function ProposalPreview({
     <section>
       <h3>{title}</h3>
       {languages.length > 1 && (
-        <p style={{ display: 'flex', gap: 8 }}>
+        <p style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
           {languages.map((code) => (
             <button
               key={code}

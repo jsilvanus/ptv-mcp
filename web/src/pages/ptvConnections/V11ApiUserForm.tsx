@@ -85,7 +85,14 @@ export function V11ApiUserForm({
         . A test API user can only write to its own organisation.
       </p>
       {tenant ? (
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+        <div
+          style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            gap: 8,
+            alignItems: 'center',
+          }}
+        >
           <strong>{tenant.tenantName}</strong>
           <EnvironmentSelect value={environment} onChange={setEnvironment} />
           {environment === 'test' && (

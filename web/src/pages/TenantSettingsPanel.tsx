@@ -38,7 +38,7 @@ export function TenantSettingsPanel({ tenantId }: { tenantId: string }) {
     <section style={{ marginTop: 24 }}>
       <h2>Settings</h2>
       {settings && (
-        <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+        <label style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
           <input
             type="checkbox"
             checked={settings.requireFourEyes}

@@ -94,7 +94,7 @@ export function ItemPanel({
         value={note}
         onChange={(e) => setNote(e.target.value)}
       />
-      <p style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+      <p style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
         {item.status === 'open' && (
           <>
             <button

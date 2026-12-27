@@ -66,38 +66,47 @@ export function ManualPublishPanel({
         ))}
       </ol>
       {sheet.fields.length > 0 && (
-        <table>
-          <thead>
-            <tr>
-              <th>PTV field</th>
-              <th>Now</th>
-              <th>Enter</th>
-              <th />
-            </tr>
-          </thead>
-          <tbody>
-            {sheet.fields.map((field, index) => (
-              <tr key={`${field.field}-${field.language ?? ''}-${index}`}>
-                <td>
-                  {field.label}
-                  {field.language ? ` (${field.language})` : ''}
-                </td>
-                <td className="muted" style={{ whiteSpace: 'pre-wrap' }}>
-                  {field.before ?? ''}
-                </td>
-                <td style={{ whiteSpace: 'pre-wrap' }}>{field.after}</td>
-                <td>
-                  <button type="button" onClick={() => void copy(index, field.after)}>
-                    {copied === index ? 'Copied' : 'Copy'}
-                  </button>
-                </td>
+        <div className="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>PTV field</th>
+                <th>Now</th>
+                <th>Enter</th>
+                <th />
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {sheet.fields.map((field, index) => (
+                <tr key={`${field.field}-${field.language ?? ''}-${index}`}>
+                  <td>
+                    {field.label}
+                    {field.language ? ` (${field.language})` : ''}
+                  </td>
+                  <td className="muted" style={{ whiteSpace: 'pre-wrap' }}>
+                    {field.before ?? ''}
+                  </td>
+                  <td style={{ whiteSpace: 'pre-wrap' }}>{field.after}</td>
+                  <td>
+                    <button type="button" onClick={() => void copy(index, field.after)}>
+                      {copied === index ? 'Copied' : 'Copy'}
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
       {canConfirm && (
-        <p style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+        <p
+          style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            gap: 8,
+            alignItems: 'center',
+          }}
+        >
           {sheet.action === 'create' && (
             <>
               <label htmlFor="manual-publish-ptv-id">Id of the new item in PTV</label>

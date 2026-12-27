@@ -69,7 +69,7 @@ export function AuditLogPage() {
           e.preventDefault();
           setFilters({ resourceType, correlationId });
         }}
-        style={{ display: 'flex', gap: 8, marginBottom: 16 }}
+        style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 16 }}
       >
         <input
           placeholder="Filter by resource type (e.g. Service)"
@@ -88,60 +88,62 @@ export function AuditLogPage() {
       {loading ? (
         <p className="muted">Loading…</p>
       ) : (
-        <table>
-          <thead>
-            <tr>
-              <th>When</th>
-              <th>Action</th>
-              <th>Resource</th>
-              <th>Adapter</th>
-              <th>Result</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            {entries.map((entry) => (
-              <Fragment key={entry.id}>
-                <tr>
-                  <td>{new Date(entry.createdAt).toLocaleString()}</td>
-                  <td>{entry.action}</td>
-                  <td>
-                    {entry.resourceType}
-                    {entry.resourceId ? ` #${entry.resourceId}` : ''}
-                  </td>
-                  <td className="muted">
-                    {entry.apiVersion ? `${entry.apiVersion} / ${entry.environment}` : '—'}
-                  </td>
-                  <td>{entry.result}</td>
-                  <td>
-                    {hasDiff(entry) && (
-                      <button
-                        type="button"
-                        onClick={() => setExpandedId(expandedId === entry.id ? null : entry.id)}
-                      >
-                        {expandedId === entry.id ? 'Hide diff' : 'View diff'}
-                      </button>
-                    )}
-                  </td>
-                </tr>
-                {expandedId === entry.id && hasDiff(entry) && (
+        <div className="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>When</th>
+                <th>Action</th>
+                <th>Resource</th>
+                <th>Adapter</th>
+                <th>Result</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {entries.map((entry) => (
+                <Fragment key={entry.id}>
                   <tr>
-                    <td colSpan={6}>
-                      <DiffView diff={entry.afterState.diff} />
+                    <td>{new Date(entry.createdAt).toLocaleString()}</td>
+                    <td>{entry.action}</td>
+                    <td>
+                      {entry.resourceType}
+                      {entry.resourceId ? ` #${entry.resourceId}` : ''}
+                    </td>
+                    <td className="muted">
+                      {entry.apiVersion ? `${entry.apiVersion} / ${entry.environment}` : '—'}
+                    </td>
+                    <td>{entry.result}</td>
+                    <td>
+                      {hasDiff(entry) && (
+                        <button
+                          type="button"
+                          onClick={() => setExpandedId(expandedId === entry.id ? null : entry.id)}
+                        >
+                          {expandedId === entry.id ? 'Hide diff' : 'View diff'}
+                        </button>
+                      )}
                     </td>
                   </tr>
-                )}
-              </Fragment>
-            ))}
-            {entries.length === 0 && (
-              <tr>
-                <td colSpan={6} className="muted">
-                  No audit entries match this filter.
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
+                  {expandedId === entry.id && hasDiff(entry) && (
+                    <tr>
+                      <td colSpan={6}>
+                        <DiffView diff={entry.afterState.diff} />
+                      </td>
+                    </tr>
+                  )}
+                </Fragment>
+              ))}
+              {entries.length === 0 && (
+                <tr>
+                  <td colSpan={6} className="muted">
+                    No audit entries match this filter.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
       )}
     </div>
   );

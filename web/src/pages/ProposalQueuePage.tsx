@@ -172,7 +172,7 @@ export function ProposalQueuePage() {
       {loading ? (
         <p className="muted">Loading…</p>
       ) : (
-        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(280px, 360px) 1fr', gap: 16 }}>
+        <div className="split-view">
           <div className="card">
             <h2 style={{ marginTop: 0 }}>Proposals</h2>
             {items.length === 0 ? (
@@ -265,7 +265,7 @@ export function ProposalQueuePage() {
                   />
                 )}
                 {selected.status === 'pending' && canResolve && (
-                  <p style={{ display: 'flex', gap: 8 }}>
+                  <p style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                     <button
                       className="primary"
                       disabled={resolvingAction !== null}

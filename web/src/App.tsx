@@ -12,6 +12,8 @@ import { PtvCallbackPage } from './pages/PtvCallbackPage';
 import { AuditLogPage } from './pages/AuditLogPage';
 import { ReviewCampaignsPage } from './pages/ReviewCampaignsPage';
 import { ProposalQueuePage } from './pages/ProposalQueuePage';
+import { MorePage } from './pages/MorePage';
+import { HomeRedirect } from './components/HomeRedirect';
 
 function ProtectedRoutes() {
   const { isAuthenticated } = useAuth();
@@ -44,7 +46,8 @@ export default function App() {
           <Route path="/ptv-connections/v11/callback" element={<PtvCallbackPage />} />
 
           <Route element={<ProtectedRoutes />}>
-            <Route path="/" element={<Navigate to="/tenants" replace />} />
+            <Route path="/" element={<HomeRedirect />} />
+            <Route path="/more" element={<MorePage />} />
             <Route path="/tenants" element={<TenantsPage />} />
             <Route path="/tenants/:tenantId/members" element={<MembersPage />} />
             <Route path="/tenants/:tenantId/audit-log" element={<AuditLogPage />} />
