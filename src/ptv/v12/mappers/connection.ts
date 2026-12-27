@@ -8,6 +8,7 @@ export function mapV12Connection(wire: unknown): Connection {
   const serviceId =
     value.serviceContentId ?? value.serviceId ?? service?.contentId ?? service?.id ?? '';
   const channelId =
+    value.serviceChannelContentId ??
     value.channelContentId ??
     value.channelId ??
     value.serviceChannelId ??

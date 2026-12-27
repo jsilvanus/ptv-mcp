@@ -296,11 +296,11 @@ export class PtvV12Adapter implements PtvAdapter {
     kind?: ConnectionEndpoint,
   ): Promise<Connection[]> {
     // The id may be a service or a channel; v12 filters by either server-side.
-    const search = (filter: 'serviceContentIds' | 'channelContentIds') =>
+    const search = (filter: 'serviceContentIds' | 'serviceChannelContentIds') =>
       this.fetchAllRaw<unknown>('/api/v12/connection/search', { [filter]: [entityId] });
     const [asService, asChannel] = await Promise.all([
       kind === 'channel' ? [] : search('serviceContentIds'),
-      kind === 'service' ? [] : search('channelContentIds'),
+      kind === 'service' ? [] : search('serviceChannelContentIds'),
     ]);
     return [...asService, ...asChannel].map(mapV12Connection).filter((connection) => {
       const asServiceEnd = connection.serviceId === entityId;
@@ -591,7 +591,7 @@ export class PtvV12Adapter implements PtvAdapter {
   }
 }
 
-/** `serviceContentIds` / `channelContentIds` maxItems in the v12 spec. */
+/** `serviceContentIds` / `serviceChannelContentIds` maxItems in the v12 spec. */
 const CONNECTION_SEARCH_MAX_IDS = 20;
 
 /** `codes` / `uris` maxItems on the v12 reference-data endpoints. */
