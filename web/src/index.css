@@ -1450,22 +1450,23 @@ details > summary {
 
 .review-table-row.is-selectable {
   grid-template-columns: 44px minmax(0, 1fr);
-  padding-left: 4px;
 }
 
+/* The label is the touch target (44x44); the box inside is 24px. */
 .item-select {
   display: flex;
   align-items: center;
   justify-content: center;
-  align-self: stretch;
+  align-self: center;
+  width: 44px;
   min-width: 44px;
-  min-height: var(--target-size);
+  height: 44px;
   cursor: pointer;
 }
 
 .item-select input {
-  width: var(--target-size);
-  height: var(--target-size);
+  width: 24px;
+  height: 24px;
   margin: 0;
 }
 
@@ -1498,17 +1499,29 @@ details > summary {
 }
 
 @media (min-width: 900px) {
+  /* Header and rows share one column template, with or without the checkbox column. */
+  .review-table {
+    --review-cols: 2.2fr 1fr 1.2fr 1fr 1.3fr 0.9fr;
+  }
+
+  .review-table.is-selectable {
+    --review-cols: 44px 2.2fr 1fr 1.2fr 1fr 1.3fr 0.9fr;
+  }
+
   .review-table-head,
   .review-table-row {
     display: grid;
-    grid-template-columns: 2.2fr 1fr 1.2fr 1fr 1.2fr 0.7fr;
+    grid-template-columns: var(--review-cols);
     align-items: center;
     column-gap: 12px;
   }
 
-  .review-table-head.is-selectable,
   .review-table-row.is-selectable {
-    grid-template-columns: 44px 2.2fr 1fr 1.2fr 1fr 1.2fr 0.7fr;
+    grid-template-columns: var(--review-cols);
+  }
+
+  .review-table .item-select {
+    height: var(--target-size);
   }
 
   .review-table-head {
@@ -1526,10 +1539,6 @@ details > summary {
     padding: 8px 14px;
   }
 
-  .review-table-row.is-selectable {
-    padding-left: 4px;
-  }
-
   .review-table-rows {
     border-radius: 0 0 12px 12px;
   }
@@ -1541,6 +1550,10 @@ details > summary {
   .review-table-head > *,
   .review-table-row > * {
     min-width: 0;
+  }
+
+  .review-table-head > * {
+    white-space: nowrap;
   }
 
   .review-table .item-cells .item-name {
