@@ -12,7 +12,7 @@ import { useApiResource, type ResourceOutcome } from '../hooks/useApiResource';
 import { useAsyncAction } from '../hooks/useAsyncAction';
 import { useTenants } from '../tenants/TenantContext';
 import { ItemTable } from './reviews/ItemTable';
-import { ENVIRONMENT_LABELS, KIND_LABELS, STATUS_LABELS } from './reviews/labels';
+import { ENVIRONMENT_LABELS, KIND_LABELS, STATUS_LABELS, finnishDate } from './reviews/labels';
 
 /**
  * One campaign: its progress and items, and for Publishers of an open
@@ -83,6 +83,11 @@ export function ReviewCampaignPage() {
   return (
     <div className="review-page">
       {back}
+      {campaign.result.reloadError && (
+        <p className="error" role="alert">
+          {campaign.result.reloadError}
+        </p>
+      )}
       <h1>{data.name}</h1>
       <p className="chips">
         <span className="chip neutral">{ENVIRONMENT_LABELS[data.environment]}</span>
@@ -95,7 +100,7 @@ export function ReviewCampaignPage() {
         confirmed, {data.progress.changesProposed} with changes proposed, {data.progress.unassigned}{' '}
         unassigned
         <br />
-        {data.dueDate && `Due ${data.dueDate} · `}started by{' '}
+        {data.dueDate && `Due ${finnishDate(data.dueDate)} · `}started by{' '}
         {data.createdByName ?? data.createdByUserId}
       </p>
 
@@ -220,7 +225,7 @@ function CampaignBody({
               value={status}
               onChange={(e) => setStatus(e.target.value as ReviewItemStatus | '')}
             >
-              <option value="">all</option>
+              <option value="">All</option>
               {(Object.keys(STATUS_LABELS) as ReviewItemStatus[]).map((s) => (
                 <option key={s} value={s}>
                   {STATUS_LABELS[s]}
@@ -235,7 +240,7 @@ function CampaignBody({
               value={kind}
               onChange={(e) => setKind(e.target.value as ReviewTargetKind | '')}
             >
-              <option value="">all</option>
+              <option value="">All</option>
               {(Object.keys(KIND_LABELS) as ReviewTargetKind[]).map((k) => (
                 <option key={k} value={k}>
                   {KIND_LABELS[k]}

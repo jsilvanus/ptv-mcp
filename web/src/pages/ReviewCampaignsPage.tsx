@@ -103,7 +103,11 @@ export function ReviewCampaignsPage() {
           tasks.result === null
             ? null
             : tasks.result.ok
-              ? { ok: true, tasks: tasks.result.data }
+              ? {
+                  ok: true,
+                  tasks: tasks.result.data,
+                  error: tasks.result.reloadError,
+                }
               : { ok: false, error: tasks.result.error }
         }
         campaignEnvironment={campaignEnvironment}
@@ -115,12 +119,19 @@ export function ReviewCampaignsPage() {
         {campaigns.result === null ? (
           <p className="muted">Loading campaigns…</p>
         ) : campaigns.result.ok ? (
-          <CampaignList
-            tenantId={tid}
-            campaigns={campaignList}
-            environment={environment}
-            onShowEnvironment={showEnvironment}
-          />
+          <>
+            {campaigns.result.reloadError && (
+              <p className="error" role="alert">
+                {campaigns.result.reloadError}
+              </p>
+            )}
+            <CampaignList
+              tenantId={tid}
+              campaigns={campaignList}
+              environment={environment}
+              onShowEnvironment={showEnvironment}
+            />
+          </>
         ) : (
           <p className="error" role="alert">
             {campaigns.result.error}

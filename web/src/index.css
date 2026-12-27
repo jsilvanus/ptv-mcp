@@ -151,12 +151,6 @@ html {
   border: 0;
 }
 
-/* Stop-gap for wide tables: they scroll inside their box instead of the page. */
-.table-scroll {
-  overflow-x: auto;
-  max-width: 100%;
-}
-
 button,
 a.button {
   cursor: pointer;
@@ -194,19 +188,6 @@ textarea {
   padding: 6px 10px;
   background: var(--bg);
   color: var(--text);
-}
-
-table {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-th,
-td {
-  text-align: left;
-  padding: 8px 10px;
-  border-bottom: 1px solid var(--border);
-  vertical-align: top;
 }
 
 .error {
@@ -1120,34 +1101,6 @@ details > summary {
   }
 }
 
-/* Names in the AI assistant (AssistantReferences): a disclosure under the queue. */
-.assistant-references {
-  margin-top: 20px;
-}
-
-.assistant-references > summary {
-  min-height: var(--target-size);
-  display: list-item;
-  align-items: center;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.assistant-list {
-  list-style: none;
-  margin: 8px 0 0;
-  padding: 0;
-}
-
-.assistant-item {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 16px;
-  padding: 6px 0;
-}
-
-.assistant-name,
-.assistant-reference {
 /* PR 3 part B: members, PTV connections, audit log and tenants.
    One list markup (.record-list): a card per item on phones, aligned grid rows from 900px. */
 .record-list {
@@ -1194,283 +1147,6 @@ details > summary {
   overflow-wrap: anywhere;
 }
 
-/* On phones the list and the detail take turns: the names sit with the list. */
-@media (max-width: 899px) {
-  .proposal-page.is-detail .queue-assistant {
-    display: none;
-  }
-}
-/* Content review pages (overview, one item, one campaign): sections, not cards, on phones. */
-.review-page {
-  overflow-wrap: anywhere;
-}
-
-.review-section {
-  margin-top: 20px;
-}
-
-.review-section h2 {
-  margin: 0 0 8px;
-  font-size: 18px;
-  line-height: 1.3;
-}
-
-.review-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: center;
-  margin-bottom: 4px;
-}
-
-.review-toolbar .segmented {
-  flex: 1 1 200px;
-  margin-bottom: 0;
-}
-
-.review-toolbar .segmented button {
-  min-height: var(--target-size);
-  font-weight: 600;
-}
-
-.review-page .segmented button[aria-pressed='false'] {
-  color: var(--text-muted);
-}
-
-.review-disclosure {
-  margin-top: 24px;
-  padding-top: 12px;
-  border-top: 1px solid var(--border);
-}
-
-.review-disclosure > summary {
-  min-height: var(--target-size);
-  display: flex;
-  align-items: center;
-  font-weight: 600;
-}
-
-/* Form fields fill the width on phones, a readable width on computers. */
-.review-page .stack-form > input:not([type='checkbox']),
-.review-page .stack-form > select,
-.review-page .stack-form > textarea {
-  width: 100%;
-  max-width: 480px;
-}
-
-.review-page .stack-form > button,
-.review-page .stack-form > .primary {
-  justify-self: start;
-}
-
-.review-page .review-assign select {
-  max-width: 480px;
-}
-
-.review-filters {
-  display: grid;
-  gap: 12px;
-  margin-bottom: 12px;
-}
-
-.review-filters select {
-  width: 100%;
-}
-
-.review-assign > button {
-  justify-self: stretch;
-}
-
-.review-danger {
-  margin-top: 24px;
-}
-
-/* Item rows: on phones a checkbox beside a block of text; the cells wrap under the name. */
-.review-table-rows {
-  margin-top: 0;
-}
-
-.review-table-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-items: center;
-  gap: 4px 12px;
-  min-height: 60px;
-  padding: 10px 14px;
-}
-
-.review-table-row + .review-table-row {
-  border-top: 1px solid var(--border);
-}
-
-.review-table-row.is-selectable {
-  grid-template-columns: 44px minmax(0, 1fr);
-  padding-left: 4px;
-}
-
-.item-select {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  align-self: stretch;
-  min-width: 44px;
-  min-height: var(--target-size);
-  cursor: pointer;
-}
-
-.item-select input {
-  width: 20px;
-  height: 20px;
-  margin: 0;
-}
-
-.item-cells {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 14px;
-  min-width: 0;
-  font-size: 14px;
-  color: var(--text-muted);
-}
-
-.item-cells .item-name {
-  flex-basis: 100%;
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--text);
-  overflow-wrap: anywhere;
-}
-
-.item-label {
-  color: var(--text-muted);
-}
-
-.review-table-head {
-  display: none;
-}
-
-@media (min-width: 900px) {
-  .review-table-head,
-  .review-table-row {
-    display: grid;
-    grid-template-columns: 2.2fr 1fr 1.2fr 1fr 1.2fr 0.7fr;
-    align-items: center;
-    column-gap: 12px;
-  }
-
-  .review-table-head.is-selectable,
-  .review-table-row.is-selectable {
-    grid-template-columns: 44px 2.2fr 1fr 1.2fr 1fr 1.2fr 0.7fr;
-  }
-
-  .review-table-head {
-    display: grid;
-    padding: 8px 14px;
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--text-muted);
-    border: 1px solid var(--border);
-    border-radius: 12px 12px 0 0;
-    background: var(--bg-subtle);
-  }
-
-  .review-table-row {
-    padding: 8px 14px;
-  }
-
-  .review-table-row.is-selectable {
-    padding-left: 4px;
-  }
-
-  .review-table-rows {
-    border-radius: 0 0 12px 12px;
-  }
-
-  .review-table .item-cells {
-    display: contents;
-  }
-
-  .review-table-head > *,
-  .review-table-row > * {
-    min-width: 0;
-  }
-
-  .review-table .item-cells .item-name {
-    flex-basis: auto;
-    font-size: 15px;
-  }
-
-  .review-table .item-cells > * {
-    font-size: 14px;
-  }
-
-  .review-table .item-label {
-    display: none;
-  }
-}
-
-/* Item page: the decision area stays at the end of the page. */
-.review-page .decision {
-  margin-top: 24px;
-}
-
-.review-page .decision .stack-form {
-  margin-bottom: 12px;
-}
-
-@media (max-width: 899px) {
-  .review-page .decision .action-row > .muted {
-    width: 100%;
-  }
-
-  .review-page .decision .action-row > button,
-  .review-page .stack-form > button,
-  .review-danger > button {
-    width: 100%;
-    min-height: 48px;
-  }
-
-  .review-page .stack-form > .primary {
-    justify-self: stretch;
-  }
-
-  .review-page .stack-form > input:not([type='checkbox']),
-  .review-page .stack-form > select,
-  .review-page .stack-form > textarea,
-  .review-filters select {
-    max-width: none;
-  }
-}
-
-@media (min-width: 900px) {
-  .review-filters {
-    grid-auto-flow: column;
-    justify-content: start;
-    align-items: end;
-    gap: 16px;
-  }
-
-  .review-filters select {
-    width: 220px;
-  }
-
-  .review-toolbar .segmented {
-    flex: 0 0 auto;
-  }
-}
-
-/* On the review pages the names disclosure looks like the other disclosures. */
-.review-page .assistant-references {
-  margin-top: 24px;
-  padding: 12px 0 0;
-  border: 0;
-  border-top: 1px solid var(--border);
-  border-radius: 0;
-  background: transparent;
-}
-
-.review-page .assistant-references > summary {
-  font-weight: 600;
 .record-list .record-wide {
   min-width: 0;
 }
@@ -1668,4 +1344,319 @@ details > summary {
 .form-section {
   margin-top: 24px;
   min-width: 0;
+}
+
+/* Content review pages (overview, one item, one campaign): sections, not cards, on phones. */
+.review-page {
+  overflow-wrap: anywhere;
+}
+
+.review-section {
+  margin-top: 20px;
+}
+
+.review-section h2 {
+  margin: 0 0 8px;
+  font-size: 18px;
+  line-height: 1.3;
+}
+
+.review-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 4px;
+}
+
+.review-toolbar .segmented {
+  flex: 1 1 200px;
+  margin-bottom: 0;
+}
+
+.review-toolbar .segmented button {
+  min-height: var(--target-size);
+  font-weight: 600;
+}
+
+.review-page .segmented button[aria-pressed='false'] {
+  color: var(--text-muted);
+}
+
+.review-disclosure {
+  margin-top: 24px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.review-disclosure > summary {
+  min-height: var(--target-size);
+  display: list-item;
+  font-weight: 600;
+}
+
+/* Form fields fill the width on phones, a readable width on computers. */
+.review-page .stack-form > input:not([type='checkbox']),
+.review-page .stack-form > select,
+.review-page .stack-form > textarea {
+  width: 100%;
+  max-width: 480px;
+}
+
+.review-page .stack-form > button,
+.review-page .stack-form > .primary {
+  justify-self: start;
+}
+
+.review-page .review-assign select {
+  max-width: 480px;
+}
+
+.review-filters {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.review-filters select {
+  width: 100%;
+}
+
+.review-assign > button {
+  justify-self: stretch;
+}
+
+.review-danger {
+  margin-top: 24px;
+}
+
+/* Item rows: on phones a checkbox beside a block of text; the cells wrap under the name. */
+.review-table-rows {
+  margin-top: 0;
+}
+
+.review-table-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  gap: 4px 12px;
+  min-height: 60px;
+  padding: 10px 14px;
+}
+
+.review-table-row + .review-table-row {
+  border-top: 1px solid var(--border);
+}
+
+.review-table-row.is-selectable {
+  grid-template-columns: 44px minmax(0, 1fr);
+  padding-left: 4px;
+}
+
+.item-select {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  align-self: stretch;
+  min-width: 44px;
+  min-height: var(--target-size);
+  cursor: pointer;
+}
+
+.item-select input {
+  width: var(--target-size);
+  height: var(--target-size);
+  margin: 0;
+}
+
+.item-cells {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  min-width: 0;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.item-cells .item-name {
+  flex-basis: 100%;
+  display: flex;
+  align-items: center;
+  min-height: var(--target-size);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.item-label {
+  color: var(--text-muted);
+}
+
+.review-table-head {
+  display: none;
+}
+
+@media (min-width: 900px) {
+  .review-table-head,
+  .review-table-row {
+    display: grid;
+    grid-template-columns: 2.2fr 1fr 1.2fr 1fr 1.2fr 0.7fr;
+    align-items: center;
+    column-gap: 12px;
+  }
+
+  .review-table-head.is-selectable,
+  .review-table-row.is-selectable {
+    grid-template-columns: 44px 2.2fr 1fr 1.2fr 1fr 1.2fr 0.7fr;
+  }
+
+  .review-table-head {
+    display: grid;
+    padding: 8px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-muted);
+    border: 1px solid var(--border);
+    border-radius: 12px 12px 0 0;
+    background: var(--bg-subtle);
+  }
+
+  .review-table-row {
+    padding: 8px 14px;
+  }
+
+  .review-table-row.is-selectable {
+    padding-left: 4px;
+  }
+
+  .review-table-rows {
+    border-radius: 0 0 12px 12px;
+  }
+
+  .review-table .item-cells {
+    display: contents;
+  }
+
+  .review-table-head > *,
+  .review-table-row > * {
+    min-width: 0;
+  }
+
+  .review-table .item-cells .item-name {
+    flex-basis: auto;
+    min-height: 0;
+    font-size: 15px;
+  }
+
+  .review-table .item-cells > * {
+    font-size: 14px;
+  }
+
+  .review-table .item-label {
+    display: none;
+  }
+}
+
+/* Item page: the decision area stays at the end of the page. */
+.review-page .decision {
+  margin-top: 24px;
+}
+
+.review-page .decision .stack-form {
+  margin-bottom: 12px;
+}
+
+@media (max-width: 899px) {
+  .review-page .decision .action-row > .muted {
+    width: 100%;
+  }
+
+  .review-page .decision .action-row > button,
+  .review-page .stack-form > button,
+  .review-danger > button {
+    width: 100%;
+    min-height: 48px;
+  }
+
+  .review-page .stack-form > .primary {
+    justify-self: stretch;
+  }
+
+  .review-page .stack-form > input:not([type='checkbox']),
+  .review-page .stack-form > select,
+  .review-page .stack-form > textarea,
+  .review-filters select {
+    max-width: none;
+  }
+}
+
+@media (min-width: 900px) {
+  .review-filters {
+    grid-auto-flow: column;
+    justify-content: start;
+    align-items: end;
+    gap: 16px;
+  }
+
+  .review-filters select {
+    width: 220px;
+  }
+
+  .review-toolbar .segmented {
+    flex: 0 0 auto;
+  }
+}
+
+/* Names in the AI assistant (AssistantReferences): a disclosure under the queue. */
+.assistant-references {
+  margin-top: 20px;
+}
+
+.assistant-references > summary {
+  min-height: var(--target-size);
+  display: list-item;
+  align-items: center;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.assistant-list {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+}
+
+.assistant-item {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  padding: 6px 0;
+}
+
+.assistant-name,
+.assistant-reference {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* On phones the list and the detail take turns: the names sit with the list. */
+@media (max-width: 899px) {
+  .proposal-page.is-detail .queue-assistant {
+    display: none;
+  }
+}
+
+/* On the review pages the names disclosure looks like the other disclosures. */
+.review-page .assistant-references {
+  margin-top: 24px;
+  padding: 12px 0 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
+}
+
+.review-page .assistant-references > summary {
+  font-weight: 600;
 }

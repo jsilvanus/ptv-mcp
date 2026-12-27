@@ -63,7 +63,7 @@ export function ItemTable({
               </span>
               <span className="item-cell">
                 <span className="item-label">Checks: </span>
-                {item.findings.length === 0 ? '–' : checkSummary(item.findings)}
+                {item.findings.length === 0 ? 'passed' : checkSummary(item.findings)}
               </span>
               <span className="item-cell">
                 <span className="item-label">Proposals: </span>

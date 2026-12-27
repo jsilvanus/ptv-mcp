@@ -56,7 +56,6 @@ export function MyTasksPanel({
     );
   }
   const tasks = outcome.tasks;
-
   const itemEnv = (campaignId: string): PtvEnvironment | undefined =>
     campaignEnvironment.get(campaignId);
   const shownItems = tasks.reviewItems.filter(
@@ -74,6 +73,11 @@ export function MyTasksPanel({
 
   return (
     <>
+      {outcome.error && (
+        <p className="error" role="alert">
+          {outcome.error}
+        </p>
+      )}
       <section className="review-section">
         <h2>Waiting for you</h2>
         {waitingCount === 0 ? (

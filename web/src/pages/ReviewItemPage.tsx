@@ -99,6 +99,11 @@ export function ReviewItemPage() {
   return (
     <div className="review-page">
       {back}
+      {item.result.reloadError && (
+        <p className="error" role="alert">
+          {item.result.reloadError}
+        </p>
+      )}
       <h1>{d.targetName}</h1>
       <p className="chips">
         <span className="chip neutral">

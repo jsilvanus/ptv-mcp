@@ -1,25 +1,30 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError, apiFetch, errorMessage } from '../api/client';
 
-/** One fetch's outcome: the data, or the HTTP status (when there was one) and a message. */
+/**
+ * One fetch's outcome. `reloadError` is set when a reload of the same path
+ * failed: the data stays on screen and the error is shown above it.
+ */
 export type ResourceOutcome<T> =
-  { ok: true; data: T } | { ok: false; status: number | null; error: string };
+  { ok: true; data: T; reloadError?: string } | { ok: false; status: number | null; error: string };
 
 export interface ApiResource<T> {
   /** The outcome for the current `path`; null while it loads or when `path` is null. */
   result: ResourceOutcome<T> | null;
-  /** Fetches `path` again and replaces the outcome. */
+  /** Fetches `path` again. Its result replaces the outcome only while `path` is still current. */
   reload(): Promise<void>;
 }
 
 /**
- * One GET for a page. A response for a path that is no longer current is
- * dropped, so after a tenant, id or environment change the old data never
- * shows. Each resource fails on its own: a failed request does not touch the
- * other resources on the page.
+ * One GET for a page. Every load (the path changing or a reload) gets a
+ * number, and only the newest load may write: an older response, for the
+ * same path or another one, is dropped. So after a tenant, id or environment
+ * change the old data never shows, and a slow reload cannot overwrite the
+ * page the user has moved to. Each resource fails on its own.
  */
 export function useApiResource<T>(path: string | null, fallback: string): ApiResource<T> {
   const [state, setState] = useState<{ path: string; outcome: ResourceOutcome<T> } | null>(null);
+  const latest = useRef(0);
 
   const fetchOutcome = useCallback(
     async (target: string): Promise<ResourceOutcome<T>> => {
@@ -36,22 +41,34 @@ export function useApiResource<T>(path: string | null, fallback: string): ApiRes
     [fallback],
   );
 
+  const load = useCallback(
+    async (target: string): Promise<void> => {
+      const id = ++latest.current;
+      const outcome = await fetchOutcome(target);
+      if (id !== latest.current) return;
+      setState((prev) => {
+        // A failed reload of the path on screen keeps its data and shows the error.
+        if (!outcome.ok && prev?.path === target && prev.outcome.ok) {
+          return {
+            path: target,
+            outcome: { ok: true, data: prev.outcome.data, reloadError: outcome.error },
+          };
+        }
+        return { path: target, outcome };
+      });
+    },
+    [fetchOutcome],
+  );
+
   useEffect(() => {
     if (!path) return;
-    let stale = false;
-    void fetchOutcome(path).then((outcome) => {
-      if (!stale) setState({ path, outcome });
-    });
-    return () => {
-      stale = true;
-    };
-  }, [path, fetchOutcome]);
+    void load(path);
+  }, [path, load]);
 
   const reload = useCallback(async (): Promise<void> => {
     if (!path) return;
-    const outcome = await fetchOutcome(path);
-    setState({ path, outcome });
-  }, [path, fetchOutcome]);
+    await load(path);
+  }, [path, load]);
 
   return { result: path && state?.path === path ? state.outcome : null, reload };
 }
