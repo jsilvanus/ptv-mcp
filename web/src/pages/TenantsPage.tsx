@@ -13,7 +13,7 @@ function slugify(name: string): string {
 }
 
 export function TenantsPage() {
-  const { tenants, loading, refresh, setCurrentTenantId } = useTenants();
+  const { tenants, loading, refresh, setCurrentTenantId, canCreateTenants } = useTenants();
   const [name, setName] = useState('');
   const { busy: submitting, error, run } = useAsyncAction();
 
@@ -37,7 +37,11 @@ export function TenantsPage() {
       {loading ? (
         <p className="muted">Loading…</p>
       ) : tenants.length === 0 ? (
-        <p className="muted">You don't belong to any tenant yet — create one below.</p>
+        <p className="muted">
+          {canCreateTenants
+            ? "You don't belong to any tenant yet — create one below."
+            : "You don't belong to any tenant yet. Ask an administrator to add you."}
+        </p>
       ) : (
         <ul className="record-list record-list--tenants wrap-anywhere">
           {tenants.map((t) => (
@@ -50,24 +54,26 @@ export function TenantsPage() {
         </ul>
       )}
 
-      <section className="form-section">
-        <h2>Create a tenant</h2>
-        <p className="muted">Creating a tenant makes you its Tenant Admin.</p>
-        <form className="field-stack" onSubmit={handleCreate}>
-          <div className="field">
-            <label htmlFor="tenant-name">Tenant name</label>
-            <input
-              id="tenant-name"
-              required
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-            />
-          </div>
-          <button type="submit" className="primary" disabled={submitting}>
-            {submitting ? 'Creating…' : 'Create'}
-          </button>
-        </form>
-      </section>
+      {canCreateTenants && (
+        <section className="form-section">
+          <h2>Create a tenant</h2>
+          <p className="muted">Creating a tenant makes you its Tenant Admin.</p>
+          <form className="field-stack" onSubmit={handleCreate}>
+            <div className="field">
+              <label htmlFor="tenant-name">Tenant name</label>
+              <input
+                id="tenant-name"
+                required
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+              />
+            </div>
+            <button type="submit" className="primary" disabled={submitting}>
+              {submitting ? 'Creating…' : 'Create'}
+            </button>
+          </form>
+        </section>
+      )}
       {error && (
         <p className="error" role="alert">
           {error}

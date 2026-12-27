@@ -236,6 +236,38 @@ describe('tenant routes', () => {
     expect(membersRes.json()).toHaveLength(1);
   });
 
+  it('tells the web UI whether tenant creation is allowed', async () => {
+    const user = await createUserWithToken();
+    const closed = await buildApp({
+      config: { ...config, logLevel: 'silent', allowTenantCreation: false },
+      db,
+    });
+    try {
+      const open = await app.inject({
+        method: 'GET',
+        url: '/tenants/creation',
+        headers: { authorization: `Bearer ${user.token}` },
+      });
+      expect(open.statusCode).toBe(200);
+      expect(open.json()).toEqual({ allowed: true });
+
+      const shut = await closed.inject({
+        method: 'GET',
+        url: '/tenants/creation',
+        headers: { authorization: `Bearer ${user.token}` },
+      });
+      expect(shut.statusCode).toBe(200);
+      expect(shut.json()).toEqual({ allowed: false });
+    } finally {
+      await closed.close();
+    }
+  });
+
+  it('answers 401 to the tenant creation flag without a login', async () => {
+    const res = await app.inject({ method: 'GET', url: '/tenants/creation' });
+    expect(res.statusCode).toBe(401);
+  });
+
   it('answers 403 to tenant creation when ALLOW_TENANT_CREATION is off, and creates nothing', async () => {
     const user = await createUserWithToken();
     const closed = await buildApp({

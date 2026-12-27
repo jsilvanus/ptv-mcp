@@ -38,7 +38,8 @@ docker build -t ghcr.io/<owner>/<repo>:<tag> .
   OIDC redirect URI `<MCP_PUBLIC_URL>/oidc/callback`)
 - `ALLOW_TENANT_CREATION`: default `true`, so any signed-in account can create
   an organisation with `POST /tenants`. Set `false` in production: the route
-  then answers 403. See "Creating tenants" below.
+  then answers 403 and the web UI hides the create-tenant form (it reads
+  `GET /tenants/creation`). See "Creating tenants" below.
 - Optional single sign-on (README, "Single sign-on"; off while
   `OIDC_ISSUER` is empty):
   - `OIDC_ISSUER` (https in production), `OIDC_CLIENT_ID`,
