@@ -10,9 +10,18 @@ export function TenantSettingsPanel({ tenantId }: { tenantId: string }) {
   const { busy: saving, error, setError, run } = useAsyncAction();
 
   useEffect(() => {
+    // The parent remounts this panel per tenant; a response for an earlier one is ignored.
+    let stale = false;
     apiFetch<TenantSettings>(`/tenants/${tenantId}/settings`)
-      .then(setSettings)
-      .catch((err: unknown) => setError(errorMessage(err, 'Could not load settings.')));
+      .then((loaded) => {
+        if (!stale) setSettings(loaded);
+      })
+      .catch((err: unknown) => {
+        if (!stale) setError(errorMessage(err, 'Could not load settings.'));
+      });
+    return () => {
+      stale = true;
+    };
   }, [tenantId, setError]);
 
   async function toggleFourEyes(requireFourEyes: boolean): Promise<void> {
@@ -35,10 +44,10 @@ export function TenantSettingsPanel({ tenantId }: { tenantId: string }) {
   }
 
   return (
-    <section style={{ marginTop: 24 }}>
+    <section className="form-section">
       <h2>Settings</h2>
       {settings && (
-        <label style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+        <label className="checkbox-row">
           <input
             type="checkbox"
             checked={settings.requireFourEyes}
@@ -52,7 +61,11 @@ export function TenantSettingsPanel({ tenantId }: { tenantId: string }) {
         When on, nobody can approve a proposal they created, and changes can only reach PTV through
         a proposal resolved by another member. Switch off only if one person handles PTV alone.
       </p>
-      {error && <p className="error">{error}</p>}
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
     </section>
   );
 }

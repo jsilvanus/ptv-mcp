@@ -13,7 +13,7 @@ function slugify(name: string): string {
 }
 
 export function TenantsPage() {
-  const { tenants, loading, refresh, setCurrentTenantId } = useTenants();
+  const { tenants, loading, refresh, setCurrentTenantId, canCreateTenants } = useTenants();
   const [name, setName] = useState('');
   const { busy: submitting, error, run } = useAsyncAction();
 
@@ -36,53 +36,49 @@ export function TenantsPage() {
 
       {loading ? (
         <p className="muted">Loading…</p>
+      ) : tenants.length === 0 ? (
+        <p className="muted">
+          {canCreateTenants
+            ? "You don't belong to any tenant yet — create one below."
+            : "You don't belong to any tenant yet. Ask an administrator to add you."}
+        </p>
       ) : (
-        <div className="table-scroll">
-          <table>
-            <thead>
-              <tr>
-                <th>Name</th>
-                <th>Slug</th>
-                <th>Your role</th>
-              </tr>
-            </thead>
-            <tbody>
-              {tenants.map((t) => (
-                <tr key={t.tenantId}>
-                  <td>{t.tenantName}</td>
-                  <td>{t.tenantSlug}</td>
-                  <td>{ROLE_LABELS[t.role]}</td>
-                </tr>
-              ))}
-              {tenants.length === 0 && (
-                <tr>
-                  <td colSpan={3} className="muted">
-                    You don't belong to any tenant yet — create one below.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
+        <ul className="record-list record-list--tenants wrap-anywhere">
+          {tenants.map((t) => (
+            <li key={t.tenantId}>
+              <strong className="record-title">{t.tenantName}</strong>
+              <span className="record-slug muted">{t.tenantSlug}</span>
+              <span>Your role: {ROLE_LABELS[t.role]}</span>
+            </li>
+          ))}
+        </ul>
       )}
 
-      <h2 style={{ marginTop: 24 }}>Create a tenant</h2>
-      <p className="muted">Creating a tenant makes you its Tenant Admin.</p>
-      <form
-        onSubmit={handleCreate}
-        style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'end' }}
-      >
-        <input
-          placeholder="Tenant name"
-          required
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-        />
-        <button type="submit" className="primary" disabled={submitting}>
-          {submitting ? 'Creating…' : 'Create'}
-        </button>
-      </form>
-      {error && <p className="error">{error}</p>}
+      {canCreateTenants && (
+        <section className="form-section">
+          <h2>Create a tenant</h2>
+          <p className="muted">Creating a tenant makes you its Tenant Admin.</p>
+          <form className="field-stack" onSubmit={handleCreate}>
+            <div className="field">
+              <label htmlFor="tenant-name">Tenant name</label>
+              <input
+                id="tenant-name"
+                required
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+              />
+            </div>
+            <button type="submit" className="primary" disabled={submitting}>
+              {submitting ? 'Creating…' : 'Create'}
+            </button>
+          </form>
+        </section>
+      )}
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
     </div>
   );
 }

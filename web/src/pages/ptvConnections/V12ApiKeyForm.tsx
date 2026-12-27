@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 import { apiFetch, errorMessage } from '../../api/client';
 import type { PtvEnvironment, PtvV12ConnectionStatus, TenantMembership } from '../../api/types';
 import { EnvironmentSelect } from '../../components/EnvironmentSelect';
@@ -41,43 +41,37 @@ export function V12ApiKeyForm({
     }
   }
 
+  function handleSubmit(event: FormEvent): void {
+    event.preventDefault();
+    void saveAndTest();
+  }
+
+  if (!tenant) {
+    return <p className="muted">Select a tenant first.</p>;
+  }
+
   return (
     <>
-      <h2 style={{ marginTop: 32 }}>Connect a PTV v12 API key</h2>
-      <p className="muted">
-        The v12 API key is stored encrypted and belongs to the selected tenant. It is used for read
-        access to PTV.
-      </p>
-      {tenant ? (
-        <div
-          style={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            gap: 8,
-            alignItems: 'center',
-          }}
-        >
-          <strong>{tenant.tenantName}</strong>
-          <EnvironmentSelect value={environment} onChange={setEnvironment} />
+      <form className="field-stack" onSubmit={handleSubmit}>
+        <div className="field">
+          <label htmlFor="v12-environment">Environment</label>
+          <EnvironmentSelect id="v12-environment" value={environment} onChange={setEnvironment} />
+        </div>
+        <div className="field">
+          <label htmlFor="v12-api-key">API key</label>
           <input
+            id="v12-api-key"
             type="password"
             value={apiKey}
             onChange={(e) => setApiKey(e.target.value)}
-            placeholder="PTV v12 API key"
+            placeholder="Paste the key"
             autoComplete="off"
-            style={{ minWidth: 'min(320px, 100%)' }}
           />
-          <button
-            className="primary"
-            onClick={() => void saveAndTest()}
-            disabled={busy || !apiKey.trim()}
-          >
-            {busy ? 'Testing…' : 'Save & test'}
-          </button>
         </div>
-      ) : (
-        <p className="muted">Select a tenant first.</p>
-      )}
+        <button type="submit" className="primary" disabled={busy || !apiKey.trim()}>
+          {busy ? 'Testing…' : 'Save & test'}
+        </button>
+      </form>
       <FormStatus status={status} />
     </>
   );

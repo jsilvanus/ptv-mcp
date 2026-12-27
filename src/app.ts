@@ -186,6 +186,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     publicUrl: config.mcpPublicUrl,
     ...(config.oidc ? { oidcButtonLabel: config.oidc.buttonLabel } : {}),
     ssoOnly: authMode === 'oidc',
+    breakGlass: breakGlassEmails.length > 0,
   });
   if (oidcClient && config.oidc) {
     await app.register(oidcRoutes, {
@@ -203,6 +204,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
       publicUrl: config.mcpPublicUrl,
       buttonLabel: config.oidc.buttonLabel,
       ssoOnly: authMode === 'oidc',
+      breakGlass: breakGlassEmails.length > 0,
       secureCookies: config.nodeEnv === 'production',
     });
   }

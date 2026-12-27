@@ -33,7 +33,7 @@ function pathAfterSwitch(pathname: string, tenant: TenantMembership): string | n
  * native modal, so Escape, focus trapping and the backdrop come from the browser.
  */
 export function TenantChooser() {
-  const { tenants, currentTenant, setCurrentTenantId } = useTenants();
+  const { tenants, currentTenant, setCurrentTenantId, canCreateTenants } = useTenants();
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -151,10 +151,12 @@ export function TenantChooser() {
           </ul>
         )}
 
-        <Link to="/tenants" className="tenant-create" onClick={close}>
-          <Icon>{ICONS.plus}</Icon>
-          Create a tenant
-        </Link>
+        {canCreateTenants && (
+          <Link to="/tenants" className="tenant-create" onClick={close}>
+            <Icon>{ICONS.plus}</Icon>
+            Create a tenant
+          </Link>
+        )}
       </dialog>
     </>
   );

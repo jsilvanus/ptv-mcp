@@ -58,7 +58,7 @@ export const SECTIONS: Section[] = [
   {
     id: 'tenants',
     label: 'Tenants',
-    description: 'Your tenants, create a new one',
+    description: 'Your tenants and roles',
     tenantScoped: false,
   },
 ];

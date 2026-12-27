@@ -92,7 +92,8 @@ next to the email + password form (password sign-in keeps working unless
 | `OIDC_POST_LOGOUT_REDIRECT_URI` | Where the IdP returns the browser after sign-out (RP-initiated logout). Default `<MCP public URL>/login`; register it at the IdP. |
 | `OIDC_JWKS_URI` | Optional override for the IdP's JWKS endpoint used for MCP RS256 JWT verification and `/oidc/backchannel`. Default `${OIDC_ISSUER}/jwks`. `https:` required in production. |
 | `AUTH_MODE` | `both` (default with OIDC) = password and SSO. `oidc` = SSO only (see below). `local` = password only; refused while `OIDC_ISSUER` is set. `oidc` and `both` require `OIDC_ISSUER`. |
-| `OIDC_BREAK_GLASS_EMAILS` | Comma-separated emails that keep password sign-in in `oidc` mode. Empty = no break-glass account. |
+| `OIDC_BREAK_GLASS_EMAILS` | Comma-separated emails that keep password sign-in in `oidc` mode. Empty = no break-glass account: then no password form is shown at all, and only the addresses' existence is ever exposed as a boolean (`breakGlass` in `/oidc/config`). |
+| `ALLOW_TENANT_CREATION` | `true` (default) = any signed-in account may `POST /tenants`. `false` = the route answers 403 and the web UI hides the create-tenant form (`GET /tenants/creation` returns `{ "allowed": false }`). Set `false` in production. |
 | `OIDC_GROUP_SYNC` | `true` = groups from the IdP grant tenant roles at each SSO sign-in (see "Group sync" below). Default `false` (automatically enabled if `OIDC_GROUP_ROLE_MAP` is set). Needs `OIDC_ISSUER`. |
 | `OIDC_GROUPS_CLAIM` | The claim that lists the user's groups, read from the ID token or else from userinfo. Default `groups`. Used only with `OIDC_GROUP_SYNC=true`. |
 | `OIDC_GROUP_PREFIX` | Prefix of the groups hierarchy; leading `/` is stripped and a trailing `/` is added if missing. Default `parish/`. Matches the structure used by Tavaranpaikka. |
@@ -105,7 +106,9 @@ next to the email + password form (password sign-in keeps working unless
 With `AUTH_MODE=oidc`, sign-in goes through the IdP only:
 
 - The web UI login page and the MCP authorization page show the SSO button. The
-  password form is hidden behind a "Break-glass sign-in" section.
+  password form is hidden behind a "Break-glass sign-in" section. With an empty
+  `OIDC_BREAK_GLASS_EMAILS` there is no password form at all. A failed single
+  sign-on is shown once, outside the forms.
 - Password sign-in (`POST /auth/login`, the MCP password form, and the token
   helper) is accepted only for emails in `OIDC_BREAK_GLASS_EMAILS`. Any other
   account gets the same "Invalid email or password" answer whatever password is

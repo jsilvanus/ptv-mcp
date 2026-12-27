@@ -9,19 +9,35 @@ interface OidcConfigState {
   buttonLabel: string | null;
   /** `AUTH_MODE=oidc`: the password form is for break-glass accounts only. */
   ssoOnly: boolean;
+  /** With `ssoOnly`: whether break-glass accounts exist. Only this boolean reaches the browser. */
+  breakGlass: boolean;
 }
 
 function useOidcConfig(): OidcConfigState {
-  const [config, setConfig] = useState<OidcConfigState>({ buttonLabel: null, ssoOnly: false });
+  const [config, setConfig] = useState<OidcConfigState>({
+    buttonLabel: null,
+    ssoOnly: false,
+    breakGlass: false,
+  });
   useEffect(() => {
     let cancelled = false;
     fetch(appPath('/oidc/config'))
       .then(async (res) =>
-        res.ok ? ((await res.json()) as { buttonLabel?: unknown; ssoOnly?: unknown }) : null,
+        res.ok
+          ? ((await res.json()) as {
+              buttonLabel?: unknown;
+              ssoOnly?: unknown;
+              breakGlass?: unknown;
+            })
+          : null,
       )
       .then((body) => {
         if (cancelled || typeof body?.buttonLabel !== 'string') return;
-        setConfig({ buttonLabel: body.buttonLabel, ssoOnly: body.ssoOnly === true });
+        setConfig({
+          buttonLabel: body.buttonLabel,
+          ssoOnly: body.ssoOnly === true,
+          breakGlass: body.breakGlass === true,
+        });
       })
       .catch(() => {});
     return () => {
@@ -46,13 +62,16 @@ export function LoginPage() {
   const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  // Password sign-in errors (shown inside the password form).
   const [error, setError] = useState<string | null>(null);
+  // Single sign-on errors (shown once, outside the forms, so a collapsed form hides nothing).
+  const [ssoError, setSsoError] = useState<string | null>(null);
   // The server's OIDC callback redirects here with a one-time code in the
   // fragment (never sent to a server); it is exchanged once for the session.
   const [oidcCode] = useState(readOidcCode);
   const oidcExchanged = useRef(false);
   const [submitting, setSubmitting] = useState(oidcCode !== null);
-  const { buttonLabel: oidcButtonLabel, ssoOnly } = useOidcConfig();
+  const { buttonLabel: oidcButtonLabel, ssoOnly, breakGlass } = useOidcConfig();
 
   useEffect(() => {
     if (!oidcCode || oidcExchanged.current) return;
@@ -61,7 +80,7 @@ export function LoginPage() {
     loginWithOidcCode(oidcCode)
       .then(() => navigate('/'))
       .catch((err: unknown) => {
-        setError(
+        setSsoError(
           err instanceof ApiError && err.status === 423
             ? 'Account temporarily locked after too many failed attempts.'
             : 'Single sign-on failed. Please try again.',
@@ -116,7 +135,11 @@ export function LoginPage() {
           style={{ width: '100%' }}
         />
       </p>
-      {error && <p className="error">{error}</p>}
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
       <button type="submit" className="primary auth-submit" disabled={submitting}>
         {submitting ? 'Logging in…' : 'Log in'}
       </button>
@@ -136,12 +159,19 @@ export function LoginPage() {
           </a>
         </p>
       )}
+      {ssoError && (
+        <p className="error" role="alert">
+          {ssoError}
+        </p>
+      )}
       {ssoOnly ? (
         <>
-          <details>
-            <summary className="muted">Break-glass sign-in (administrators only)</summary>
-            {passwordForm}
-          </details>
+          {breakGlass && (
+            <details>
+              <summary className="muted">Break-glass sign-in (administrators only)</summary>
+              {passwordForm}
+            </details>
+          )}
           <p className="muted">No access yet? Ask your organisation's administrator to add you.</p>
         </>
       ) : (

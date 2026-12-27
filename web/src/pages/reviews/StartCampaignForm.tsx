@@ -45,8 +45,7 @@ export function StartCampaignForm({
   }
 
   return (
-    <form onSubmit={(e) => void submit(e)} style={{ marginTop: 16 }}>
-      <h3>Start a campaign</h3>
+    <form className="stack-form" onSubmit={(e) => void submit(e)}>
       <p className="muted">
         Reads every published service and channel of the organisation from PTV and runs the
         automated checks. This can take a while for large organisations.
@@ -88,7 +87,11 @@ export function StartCampaignForm({
           {busy ? 'Working…' : 'Start campaign'}
         </button>
       </p>
-      {error && <p className="error">{error}</p>}
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
     </form>
   );
 }

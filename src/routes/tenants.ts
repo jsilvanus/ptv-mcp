@@ -74,6 +74,11 @@ export async function tenantRoutes(
     },
   );
 
+  // Lets the web UI hide tenant creation when the server would refuse it.
+  app.get('/tenants/creation', { preHandler: authenticate }, async () => ({
+    allowed: allowTenantCreation,
+  }));
+
   app.get('/tenants', { preHandler: authenticate }, async (request) => {
     return tenantService.listTenantsForUser(request.userId!);
   });

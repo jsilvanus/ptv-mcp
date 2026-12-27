@@ -4,7 +4,14 @@ export interface FormStatusValue {
   message: string;
 }
 
+/** Stays on screen until the next save; errors are announced. */
 export function FormStatus({ status }: { status: FormStatusValue | null }) {
   if (!status) return null;
-  return <p className={status.ok ? 'muted' : 'error'}>{status.message}</p>;
+  return status.ok ? (
+    <p role="status">{status.message}</p>
+  ) : (
+    <p className="error" role="alert">
+      {status.message}
+    </p>
+  );
 }

@@ -26,6 +26,11 @@ export interface McpOAuthRouteOptions {
   oidcButtonLabel?: string;
   /** `AUTH_MODE=oidc`: the password form is shown only as a collapsed break-glass sign-in. */
   ssoOnly?: boolean;
+  /**
+   * With `ssoOnly`: whether `OIDC_BREAK_GLASS_EMAILS` is not empty. Without it, no password
+   * can ever work, so no password form is rendered.
+   */
+  breakGlass?: boolean;
   /** POST /oauth/authorize attempts per client IP per minute. Default 30. */
   authorizeRateLimitPerMinute?: number;
 }
@@ -302,7 +307,9 @@ export async function mcpOAuthRoutes(
       </form>`;
       const passwordSection =
         options.ssoOnly && options.oidcButtonLabel
-          ? `<details><summary>Break-glass sign-in (administrators only)</summary>${passwordForm}</details>`
+          ? options.breakGlass
+            ? `<details><summary>Break-glass sign-in (administrators only)</summary>${passwordForm}</details>`
+            : ''
           : `${passwordIntro}${passwordForm}`;
       const client = await options.oauthService.describeClient(q.client_id ?? '');
 

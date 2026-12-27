@@ -15,6 +15,11 @@ interface TenantContextValue {
   loaded: boolean;
   /** Set when loading the tenant list failed. */
   error: string | null;
+  /**
+   * Whether the server allows tenant creation (ALLOW_TENANT_CREATION). False while
+   * unknown or when the check fails, so the create form stays hidden.
+   */
+  canCreateTenants: boolean;
   setCurrentTenantId(tenantId: string): void;
   refresh(): Promise<void>;
 }
@@ -31,17 +36,25 @@ export function TenantProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [canCreateTenants, setCanCreateTenants] = useState(false);
 
   const refresh = useCallback(async () => {
     if (!isAuthenticated) {
       setTenants([]);
       setLoaded(false);
+      setCanCreateTenants(false);
       return;
     }
     setLoading(true);
     setError(null);
     try {
-      const list = await apiFetch<TenantMembership[]>('/tenants');
+      const [list, allowed] = await Promise.all([
+        apiFetch<TenantMembership[]>('/tenants'),
+        apiFetch<{ allowed: boolean }>('/tenants/creation')
+          .then((body) => body.allowed === true)
+          .catch(() => false),
+      ]);
+      setCanCreateTenants(allowed);
       setTenants(list);
       setLoaded(true);
       setCurrentTenantIdState((current) => {
@@ -77,6 +90,7 @@ export function TenantProvider({ children }: { children: ReactNode }) {
         loading,
         loaded,
         error,
+        canCreateTenants,
         setCurrentTenantId,
         refresh,
       }}

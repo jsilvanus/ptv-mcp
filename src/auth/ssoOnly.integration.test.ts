@@ -145,7 +145,7 @@ describe('SSO-only mode over HTTP', () => {
   it('reports SSO-only mode to the web UI', async () => {
     const instance = await ssoOnlyApp();
     const res = await instance.inject({ method: 'GET', url: '/oidc/config' });
-    expect(res.json()).toEqual({ buttonLabel: 'Kirjaudu', ssoOnly: true });
+    expect(res.json()).toEqual({ buttonLabel: 'Kirjaudu', ssoOnly: true, breakGlass: true });
   });
 
   it('refuses the password login of a member and accepts the break-glass account', async () => {
@@ -173,5 +173,98 @@ describe('SSO-only mode over HTTP', () => {
       payload: { email: 'new-member@ptv-mcp.test', name: 'New', password: PASSWORD },
     });
     expect(res.statusCode).toBe(403);
+  });
+});
+
+/** The MCP sign-in page and the web config, for one set of break-glass addresses. */
+describe('SSO-only sign-in page and config', () => {
+  const config = loadConfig();
+  const apps: FastifyInstance[] = [];
+  const db = createDatabase(config.databaseUrl);
+  const REDIRECT = 'https://sso-page-test.example.test/callback';
+
+  afterAll(async () => {
+    for (const instance of apps) await instance.close();
+    await db.$client.end();
+  });
+
+  async function appWith(breakGlassEmails: string[], withButton = true): Promise<FastifyInstance> {
+    const base = { ...config };
+    delete base.oidc;
+    const instance = await buildApp({
+      config: {
+        ...base,
+        logLevel: 'silent',
+        authMode: 'oidc',
+        breakGlassEmails,
+        ...(withButton
+          ? {
+              oidc: {
+                issuer: 'https://idp.example.test/',
+                clientId: 'ptv-mcp',
+                scopes: 'openid email profile',
+                buttonLabel: 'Kirjaudu',
+                createUsers: false,
+                trustEmail: false,
+              },
+            }
+          : {}),
+      },
+      db,
+    });
+    apps.push(instance);
+    return instance;
+  }
+
+  async function signInPage(instance: FastifyInstance): Promise<string> {
+    const registered = await instance.inject({
+      method: 'POST',
+      url: '/oauth/register',
+      payload: { client_name: 'SSO page client', redirect_uris: [REDIRECT] },
+    });
+    const clientId = (registered.json() as { client_id: string }).client_id;
+    const res = await instance.inject({
+      method: 'GET',
+      url: `/oauth/authorize?${new URLSearchParams({
+        response_type: 'code',
+        client_id: clientId,
+        redirect_uri: REDIRECT,
+        code_challenge: 'x',
+        code_challenge_method: 'S256',
+      }).toString()}`,
+    });
+    expect(res.statusCode).toBe(200);
+    return res.body;
+  }
+
+  it('reports breakGlass true to the web UI only when addresses exist', async () => {
+    const withAccounts = await appWith([BREAK_GLASS]);
+    const res = await withAccounts.inject({ method: 'GET', url: '/oidc/config' });
+    expect(res.json()).toEqual({ buttonLabel: 'Kirjaudu', ssoOnly: true, breakGlass: true });
+
+    const without = await appWith([]);
+    const empty = await without.inject({ method: 'GET', url: '/oidc/config' });
+    expect(empty.json()).toEqual({ buttonLabel: 'Kirjaudu', ssoOnly: true, breakGlass: false });
+  });
+
+  it('shows the SSO button and a collapsed break-glass form when addresses exist', async () => {
+    const html = await signInPage(await appWith([BREAK_GLASS]));
+    expect(html).toContain('class="sso"');
+    expect(html).toContain('<details>');
+    expect(html).toContain('name="password"');
+  });
+
+  it('renders no password form at all with SSO only and no break-glass addresses', async () => {
+    const html = await signInPage(await appWith([]));
+    expect(html).toContain('class="sso"');
+    expect(html).not.toContain('<details');
+    expect(html).not.toContain('name="password"');
+    expect(html).not.toContain('<form');
+  });
+
+  it('keeps the password form when SSO is set but no OIDC button exists (misconfigured)', async () => {
+    const html = await signInPage(await appWith([], false));
+    expect(html).not.toContain('class="sso"');
+    expect(html).toContain('name="password"');
   });
 });
