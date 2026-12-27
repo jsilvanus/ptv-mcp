@@ -64,6 +64,8 @@ export interface ProposalSummary {
   id: string;
   kind: ProposalKind;
   serviceId: string;
+  /** The target's name (names fi, else sv, else en), null when none was recorded. */
+  targetName: string | null;
   environment: 'test' | 'production';
   proposedByUserId: string;
   status: ProposalStatus;
@@ -146,6 +148,7 @@ export function toSummary(proposal: ProposalRecord): ProposalSummary {
     id: proposal.id,
     kind: proposal.kind,
     serviceId: proposal.serviceId,
+    targetName: proposal.targetName ?? null,
     environment: proposal.environment,
     proposedByUserId: proposal.proposedByUserId,
     status: proposal.status,
