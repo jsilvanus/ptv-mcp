@@ -20,6 +20,7 @@ import type { ProposalService, ProposalStatus } from '../proposals/proposalServi
 import type { PtvAdapterConfigService } from '../credentials/ptvAdapterConfigService.js';
 import { TenantService, tenantRequiresFourEyes } from '../tenants/tenantService.js';
 import { toolContextFromRequest, type ContextQuery } from './context.js';
+import { MemberReferences } from '../mcp/people.js';
 
 export interface ProposalRoutesOptions {
   db: Database;
@@ -53,6 +54,7 @@ export async function proposalRoutes(
   options: ProposalRoutesOptions,
 ): Promise<void> {
   const authenticate = createAuthenticate(options.jwtSecret);
+  const references = new MemberReferences(options.jwtSecret);
   const requireContributor = createRequireRole(options.db, 'contributor');
   const requireApprover = createRequireRole(options.db, 'approver');
   const tenantService = new TenantService(options.db, options.auditService);
@@ -177,12 +179,23 @@ export async function proposalRoutes(
   app.get<{ Querystring: ContextQuery }>(
     '/tenants/:tenantId/review-candidates',
     { preHandler: [authenticate, requireContributor] },
-    async (request) =>
-      listReviewCandidates(
+    async (request) => {
+      // The web UI shows names; each candidate also gets the reference the
+      // signed-in user's AI assistant knows them by (docs/mcp-personal-data.md).
+      const ctx = toolContextFromRequest(request, request.query);
+      const candidates = await listReviewCandidates(
         requestRoleResolver(options.db, request),
         listMembers,
-        toolContextFromRequest(request, request.query),
-      ),
+        ctx,
+      );
+      return candidates.map((candidate) => ({
+        ...candidate,
+        reference: references.reference(
+          { tenantId: ctx.tenantId, viewerUserId: ctx.actingUserId },
+          candidate.userId,
+        ),
+      }));
+    },
   );
 
   app.post<{ Body: { reviewers?: unknown }; Querystring: ContextQuery }>(

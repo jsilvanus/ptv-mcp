@@ -3,7 +3,9 @@
 Palvelutietovarannon käyttöön tarkoitettu MCP
 
 A multi-tenant MCP server bridging Suomi.fi Palvelutietovaranto (PTV) and
-AI agents. See [`docs/plan.md`](./docs/plan.md) for the architecture,
+AI agents. Members appear to the AI only as references, never names or
+email addresses: see [`docs/mcp-personal-data.md`](./docs/mcp-personal-data.md).
+See [`docs/plan.md`](./docs/plan.md) for the architecture,
 [`docs/phase-plan.md`](./docs/phase-plan.md) for the build sequence,
 [`docs/ptv-v11-notes.md`](./docs/ptv-v11-notes.md) and
 [`docs/ptv-v12-notes.md`](./docs/ptv-v12-notes.md) for the PTV v11/v12 API

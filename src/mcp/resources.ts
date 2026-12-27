@@ -3,7 +3,13 @@ import type { Variables } from '@modelcontextprotocol/sdk/shared/uriTemplate.js'
 import type { PtvAdapterRegistry } from '../ptv/registry.js';
 import * as searchTools from './searchTools.js';
 import type { ToolContext } from './toolContext.js';
-import { resourceToolContext } from './tools/shared.js';
+import {
+  describeError,
+  resourceToolContext,
+  viewOrUndefined,
+  type PeopleFor,
+} from './tools/shared.js';
+import { GrantScopeError } from './toolContext.js';
 
 /**
  * Registers a `ptv://{tenantId}/{environment}/...` resource whose
@@ -13,6 +19,7 @@ import { resourceToolContext } from './tools/shared.js';
  */
 function jsonResource(
   server: McpServer,
+  people: PeopleFor,
   name: string,
   uriTemplate: string,
   title: string,
@@ -29,21 +36,27 @@ function jsonResource(
     template,
     { description, mimeType: 'application/json' },
     async (_uri, variables, extra) => {
-      const ctx = resourceToolContext(
-        extra,
-        variables.tenantId as string,
-        variables.environment as string,
-      );
-      const value = await read(ctx, variables);
-      return {
-        contents: [
-          {
-            uri: expand(uriTemplate, variables),
-            mimeType: 'application/json',
-            text: JSON.stringify(value, null, 2),
-          },
-        ],
-      };
+      try {
+        const ctx = resourceToolContext(
+          extra,
+          variables.tenantId as string,
+          variables.environment as string,
+        );
+        const value = await read(ctx, variables);
+        return {
+          contents: [
+            {
+              uri: expand(uriTemplate, variables),
+              mimeType: 'application/json',
+              text: JSON.stringify(value, null, 2),
+            },
+          ],
+        };
+      } catch (err) {
+        // A grant refusal is kept as it is; anything else is redacted like a tool error.
+        if (err instanceof GrantScopeError) throw err;
+        throw new Error(describeError(err, viewOrUndefined(people, extra)));
+      }
     },
   );
 }
@@ -57,9 +70,14 @@ function expand(uriTemplate: string, variables: Variables): string {
 }
 
 /** Read-only resources for one PTV item or code list, addressed by tenant and environment. */
-export function registerResources(server: McpServer, registry: PtvAdapterRegistry): void {
+export function registerResources(
+  server: McpServer,
+  registry: PtvAdapterRegistry,
+  people: PeopleFor,
+): void {
   jsonResource(
     server,
+    people,
     'ptv_resource_service',
     'ptv://{tenantId}/{environment}/services/{serviceId}',
     'PTV service',
@@ -69,6 +87,7 @@ export function registerResources(server: McpServer, registry: PtvAdapterRegistr
 
   jsonResource(
     server,
+    people,
     'ptv_resource_channel',
     'ptv://{tenantId}/{environment}/channels/{channelId}',
     'PTV service channel',
@@ -78,6 +97,7 @@ export function registerResources(server: McpServer, registry: PtvAdapterRegistr
 
   jsonResource(
     server,
+    people,
     'ptv_resource_organisation',
     'ptv://{tenantId}/{environment}/organisations/{organisationId}',
     'PTV organisation',
@@ -88,6 +108,7 @@ export function registerResources(server: McpServer, registry: PtvAdapterRegistr
 
   jsonResource(
     server,
+    people,
     'ptv_resource_organisation_hierarchy',
     'ptv://{tenantId}/{environment}/organisations/{organisationId}/hierarchy',
     'PTV organisation hierarchy',
@@ -98,6 +119,7 @@ export function registerResources(server: McpServer, registry: PtvAdapterRegistr
 
   jsonResource(
     server,
+    people,
     'ptv_resource_code_list',
     'ptv://{tenantId}/{environment}/code-lists/{codeListName}',
     'PTV code list',

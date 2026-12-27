@@ -13,7 +13,14 @@ import { registerResources } from './resources.js';
 import { registerProposalTools } from './tools/proposalTools.js';
 import { registerReadTools } from './tools/readTools.js';
 import { registerReviewTools } from './tools/reviewTools.js';
-import { toolRegistrar, type ToolDeps } from './tools/shared.js';
+import {
+  actingUserId,
+  grantedTenantOf,
+  toolRegistrar,
+  type Extra,
+  type ToolDeps,
+} from './tools/shared.js';
+import { MemberReferences, PeopleView } from './people.js';
 
 export { AuthenticationRequiredError } from './tools/shared.js';
 
@@ -23,6 +30,7 @@ export interface McpServerDeps {
   auditService: AuditService;
   validator: ChangeValidator;
   proposalService: ProposalService;
+  memberReferences: MemberReferences;
   publicUrl?: string;
 }
 
@@ -72,7 +80,22 @@ export function createMcpServer(deps: McpServerDeps): McpServer {
     ),
   };
   const tenantService = new TenantService(db, auditService);
+  // Built on first use, so a server built with no connection (tests that only
+  // list tools) never touches the tokens.
+  const views = new Map<string, PeopleView>();
+  const people = (extra: Extra): PeopleView => {
+    const viewerUserId = actingUserId(extra);
+    const tenantId = grantedTenantOf(extra);
+    const key = `${tenantId ?? ''}:${viewerUserId}`;
+    let view = views.get(key);
+    if (!view) {
+      view = new PeopleView(deps.memberReferences, { tenantId, viewerUserId });
+      views.set(key, view);
+    }
+    return view;
+  };
   const toolDeps: ToolDeps = {
+    people,
     proposalService,
     resolveRole,
     registry,
@@ -90,11 +113,11 @@ export function createMcpServer(deps: McpServerDeps): McpServer {
   useToolMetadata(server);
   registerGuides(server);
 
-  const tool = toolRegistrar(server, deps.publicUrl);
+  const tool = toolRegistrar(server, deps.publicUrl, people);
   registerReadTools(tool, registry);
   registerProposalTools(tool, toolDeps);
   registerReviewTools(tool, toolDeps);
-  registerResources(server, registry);
+  registerResources(server, registry, people);
 
   return server;
 }

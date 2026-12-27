@@ -9,6 +9,7 @@ import type {
 } from '../api/types';
 import { roleAtLeast } from '../auth/roles';
 import { useTenants } from '../tenants/TenantContext';
+import { AssistantReferences } from './AssistantReferences';
 import { MyTasksPanel } from './MyTasksPanel';
 import { ContentExportPanel } from './ContentExportPanel';
 import { CampaignList } from './reviews/CampaignList';
@@ -141,6 +142,7 @@ export function ReviewCampaignsPage() {
       {error && <p className="error">{error}</p>}
 
       {tenantId && <MyTasksPanel tenantId={tenantId} />}
+      {tenantId && <AssistantReferences key={tenantId} tenantId={tenantId} />}
 
       <section className="card">
         <h2 style={{ marginTop: 0 }}>My review items</h2>
