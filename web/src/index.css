@@ -12,6 +12,8 @@
   /** Height of the phone's bottom bar, incl. the home-indicator inset. */
   --bottom-bar-h: calc(72px + env(safe-area-inset-bottom, 0px));
   --target-size: 32px;
+  /* Height of the sticky top bar, so focused elements scroll clear of it. */
+  --topbar-h: 72px;
 
   color-scheme: light dark;
   font:
@@ -33,6 +35,9 @@
     --accent: #c084fc;
     --accent-contrast: #16171d;
     --accent-soft: #2d2140;
+    /* Contrast: #f87171 is 6.46:1 on --bg and 5.86:1 on --bg-subtle; #4ade80 is 10.26:1 and 9.30:1. */
+    --danger: #f87171;
+    --success: #4ade80;
   }
 }
 
@@ -99,6 +104,7 @@ code {
 }
 
 html {
+  scroll-padding-top: var(--topbar-h);
   scroll-padding-bottom: 0;
 }
 
@@ -357,6 +363,10 @@ td {
   text-align: center;
 }
 
+.nav-label-long {
+  display: none;
+}
+
 .nav-label {
   max-width: 100%;
   overflow-wrap: anywhere;
@@ -374,6 +384,14 @@ td {
   .topbar-logout {
     display: flex;
     align-items: center;
+  }
+
+  .topbar-logout {
+    margin-left: auto;
+  }
+
+  :root {
+    --topbar-h: 76px;
   }
 
   .tenant-chooser {
@@ -404,15 +422,29 @@ td {
     gap: 4px;
   }
 
+  .nav-list > li {
+    display: block;
+  }
+
+  .nav-label-short {
+    display: none;
+  }
+
+  .nav-label-long {
+    display: inline;
+  }
+
   .nav-extra {
     display: flex;
   }
 
-  .nav-more {
+  /* More is a phone entry; on desktop it shows only on the More page itself. */
+  .nav-list > .nav-more:not(.nav-more-own) {
     display: none;
   }
 
   .nav-link {
+    width: 100%;
     flex-direction: row;
     justify-content: flex-start;
     gap: 12px;
@@ -645,6 +677,7 @@ html:has(dialog[open]) {
 }
 
 .auth-submit,
+a.button.sign-in-button,
 .sign-in-button {
   display: flex;
   align-items: center;
@@ -666,4 +699,16 @@ html:has(dialog[open]) {
   .split-view {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+/* Page headings sit at the top of the content, not below a default margin. */
+.app-main h1 {
+  margin-top: 0;
+  font-size: 26px;
+  line-height: 1.2;
+}
+
+/* The filter row above a split view needs room before the card. */
+.split-view {
+  margin-top: 16px;
 }

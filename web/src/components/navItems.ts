@@ -8,6 +8,8 @@ import { roleAtLeast } from '../auth/roles';
 export interface Section {
   id: 'reviews' | 'proposals' | 'ptv-connections' | 'members' | 'audit-log' | 'tenants';
   label: string;
+  /** The label on phones' bottom bar. */
+  shortLabel?: string;
   description: string;
   /** Lives under /tenants/:tenantId/<id> when true, otherwise at /<id>. */
   tenantScoped: boolean;
@@ -19,6 +21,7 @@ export const SECTIONS: Section[] = [
   {
     id: 'reviews',
     label: 'Content review',
+    shortLabel: 'Review',
     description: 'Campaigns and items to check',
     tenantScoped: true,
     minRole: 'contributor',
@@ -26,6 +29,7 @@ export const SECTIONS: Section[] = [
   {
     id: 'proposals',
     label: 'Proposal queue',
+    shortLabel: 'Proposals',
     description: 'Suggested changes to review',
     tenantScoped: true,
     minRole: 'contributor',
@@ -33,6 +37,7 @@ export const SECTIONS: Section[] = [
   {
     id: 'ptv-connections',
     label: 'PTV connection',
+    shortLabel: 'PTV',
     description: 'Connect to Suomi.fi PTV',
     tenantScoped: false,
   },

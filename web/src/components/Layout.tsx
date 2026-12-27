@@ -37,6 +37,7 @@ function NavItem({
   to,
   icon,
   label,
+  shortLabel,
   count,
   extra = false,
   end = false,
@@ -44,6 +45,7 @@ function NavItem({
   to: string;
   icon: IconName;
   label: string;
+  shortLabel?: string;
   count?: number | null;
   extra?: boolean;
   /** Active only on exactly this path, not on the sub-pages below it. */
@@ -55,7 +57,9 @@ function NavItem({
         <span className="nav-icon">
           <Icon>{ICONS[icon]}</Icon>
         </span>
-        <span className="nav-label">{label}</span>
+        {/* Only one of the two labels is shown at a time, so only one is read out. */}
+        <span className="nav-label nav-label-short">{shortLabel ?? label}</span>
+        <span className="nav-label nav-label-long">{label}</span>
         {count !== undefined && <CountBadge count={count} label="waiting" />}
       </NavLink>
     </li>
@@ -172,6 +176,7 @@ export function Layout() {
                 to={hrefFor(reviews)}
                 icon="review"
                 label={reviews.label}
+                shortLabel={reviews.shortLabel}
                 count={counts.reviews}
               />
             )}
@@ -180,10 +185,18 @@ export function Layout() {
                 to={hrefFor(proposals)}
                 icon="proposals"
                 label={proposals.label}
+                shortLabel={proposals.shortLabel}
                 count={counts.proposals}
               />
             )}
-            {ptv && <NavItem to={sectionPath(ptv, '')} icon="ptv" label={ptv.label} />}
+            {ptv && (
+              <NavItem
+                to={sectionPath(ptv, '')}
+                icon="ptv"
+                label={ptv.label}
+                shortLabel={ptv.shortLabel}
+              />
+            )}
             {members && (
               <NavItem to={hrefFor(members)} icon="members" label={members.label} extra />
             )}
@@ -194,9 +207,10 @@ export function Layout() {
                 icon="org"
                 label={tenantsSection.label}
                 extra
+                end
               />
             )}
-            <li className="nav-more">
+            <li className={pathname === '/more' ? 'nav-more nav-more-own' : 'nav-more'}>
               <Link
                 to="/more"
                 className="nav-link"
