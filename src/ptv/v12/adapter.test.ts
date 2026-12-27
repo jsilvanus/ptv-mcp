@@ -638,7 +638,7 @@ describe('PTV v12 wire-shape mappings', () => {
       const url = new URL(String(input));
       requested.push(url);
       const items = url.searchParams.has('serviceContentIds')
-        ? [{ serviceContentId: 'service-1', channelContentId: 'channel-1' }]
+        ? [{ serviceContentId: 'service-1', serviceChannelContentId: 'channel-1' }]
         : [];
       return json({ page: 1, pageSize: 100, totalItems: items.length, totalPages: 1, items });
     };
@@ -649,9 +649,9 @@ describe('PTV v12 wire-shape mappings', () => {
     expect(requested.map((url) => url.searchParams.getAll('serviceContentIds'))).toContainEqual([
       'service-1',
     ]);
-    expect(requested.map((url) => url.searchParams.getAll('channelContentIds'))).toContainEqual([
-      'service-1',
-    ]);
+    expect(
+      requested.map((url) => url.searchParams.getAll('serviceChannelContentIds')),
+    ).toContainEqual(['service-1']);
   });
 
   it('fills serviceChannelIds from connection search', async () => {
@@ -675,11 +675,11 @@ describe('PTV v12 wire-shape mappings', () => {
           items: [
             {
               serviceContentId: 'service-1',
-              channelContentId: 'channel-1',
+              serviceChannelContentId: 'channel-1',
               publishedAt: '2026-09-01T10:00:00Z',
               languageVersions: { fi: { description: 'Toimisto' } },
             },
-            { serviceContentId: 'service-1', channelContentId: 'channel-2' },
+            { serviceContentId: 'service-1', serviceChannelContentId: 'channel-2' },
           ],
         });
       }
@@ -1093,7 +1093,7 @@ describe('PTV v12 connection batches and organisation cache', () => {
         url.searchParams
           .getAll('serviceContentIds')
           .reverse()
-          .map((id) => ({ serviceContentId: id, channelContentId: `${id}-channel` })),
+          .map((id) => ({ serviceContentId: id, serviceChannelContentId: `${id}-channel` })),
       );
     };
     const ids = Array.from({ length: 25 }, (_, i) => `service-${i}`);
@@ -1111,13 +1111,13 @@ describe('PTV v12 connection batches and organisation cache', () => {
     const fetchImpl: typeof fetch = async (input) => {
       const url = new URL(String(input));
       requested.push(url);
-      return page([{ serviceContentId: 'service-1', channelContentId: 'channel-1' }]);
+      return page([{ serviceContentId: 'service-1', serviceChannelContentId: 'channel-1' }]);
     };
     const adapter = v12Adapter(fetchImpl);
 
     expect(await adapter.getConnectionsFor('channel-1', 'channel')).toHaveLength(1);
     expect(requested).toHaveLength(1);
-    expect(requested[0]?.searchParams.getAll('channelContentIds')).toEqual(['channel-1']);
+    expect(requested[0]?.searchParams.getAll('serviceChannelContentIds')).toEqual(['channel-1']);
   });
 
   it('serves organisation searches from the tenant cache until it goes stale', async () => {

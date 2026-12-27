@@ -45,3 +45,21 @@ Source: the Finnish v12 changelog on kehittajille.suomi.fi (the "muutosloki" pag
 1. Move the adapter's hand-written wire model onto the generated types, field by field.
 2. Live verification against the test environment with a real key (the pilot tenant is still unconfirmed).
 3. Write-side v12 (phases 10 and 11) waits for DVV's write beta. The import API is still test-only.
+
+## Field-by-field check of the read models (2026-12-27)
+Compared the hand-written wire model (`src/ptv/v12/wireModel.ts`) and the mappers with the generated schemas of the current document.
+
+Fixed in this change:
+- Connection search filter: the adapter sent `channelContentIds`. The spec's `ConnectionSearchRequest` has `serviceChannelContentIds`, so the channel filter was ignored. Now `serviceChannelContentIds`.
+- Connection response: the spec's `ConnectionResponse` has `serviceChannelContentId`. The mapper read only `channelContentId` and would have thrown "no service/channel id" on real responses. `serviceChannelContentId` is now read first.
+
+Checked and consistent with the spec:
+- Service: `serviceType`, `languageVersions` (name, summary, description), `serviceLanguages`, `generalDescriptionContentId`, `organizationContentId`, code lists as string arrays (`serviceClasses`, `ontologyTerms`, `targetGroups`, `lifeEvents`, `industrialClasses`).
+- Service channel: `serviceChannelType` (`EService`, `WebPage`, `TelephoneService`, `PrintableForm`, `ServiceLocation`), `languageVersions`, `organizationContentId`.
+- Organisation: `parentOrganizationContentId`, `businessId`, `languageVersions`.
+- Service collection: `items` with `itemType` (`Service`, `ServiceChannel`) and `contentId`; the mapper keeps only `Service` items.
+- General description: `serviceType`, `languageVersions`, `generalDescriptionTypes` (not mapped yet).
+
+Not in the spec, so the mapper's fallbacks are dead code: `summary`, `serviceChannelIds`/`serviceChannels` (filled from connection search), `modifiedAt`, `sourceId`, `publishingStatus`, `businessCode`, `parentOrganization`. Responses carry `publishedAt` and `migratedAt` only.
+
+Not done: the full move onto the generated types. `wireModel.ts` is still hand-written. Typing it from `components['schemas']` breaks about 40 fixtures in the adapter tests and every mapper, so it should be its own change.

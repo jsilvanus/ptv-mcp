@@ -77,7 +77,7 @@ function fixtureFetch(): typeof fetch {
       modified: '2026-01-01T00:00:00Z',
     },
     '/api/v12/connection/search': {
-      items: [{ serviceContentId: SERVICE_ID, channelContentId: CHANNEL_ID }],
+      items: [{ serviceContentId: SERVICE_ID, serviceChannelContentId: CHANNEL_ID }],
       totalCount: 1,
       totalItems: 1,
       totalPages: 1,
