@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useId, useState, type FormEvent } from 'react';
 import { apiFetch } from '../api/client';
 import { useAsyncAction } from '../hooks/useAsyncAction';
 import type { ProposalComment } from '../api/types';
@@ -19,6 +19,7 @@ export function ProposalComments({
   onAdded: () => Promise<void>;
 }) {
   const [draft, setDraft] = useState('');
+  const fieldId = useId();
   const { busy: sending, error, run } = useAsyncAction();
 
   async function handleSubmit(event: FormEvent): Promise<void> {
@@ -40,18 +41,21 @@ export function ProposalComments({
       {comments.length === 0 ? (
         <p className="muted">No comments yet.</p>
       ) : (
-        <ul style={{ listStyle: 'none', padding: 0, display: 'grid', gap: 8 }}>
+        <ul className="plain-list">
           {comments.map((comment) => (
             <li key={comment.id}>
               <strong>{comment.userName}</strong>{' '}
               <span className="muted">{new Date(comment.createdAt).toLocaleString('fi-FI')}</span>
-              <p style={{ margin: '4px 0 0', whiteSpace: 'pre-wrap' }}>{comment.body}</p>
+              <p className="pre">{comment.body}</p>
             </li>
           ))}
         </ul>
       )}
-      <form onSubmit={(event) => void handleSubmit(event)} style={{ display: 'grid', gap: 8 }}>
+      <form onSubmit={(event) => void handleSubmit(event)} className="stack-form">
+        <label htmlFor={fieldId}>Comment</label>
         <textarea
+          id={fieldId}
+          className="field-full"
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
           rows={3}

@@ -51,7 +51,10 @@ export default function App() {
             <Route path="/tenants" element={<TenantsPage />} />
             <Route path="/tenants/:tenantId/members" element={<MembersPage />} />
             <Route path="/tenants/:tenantId/audit-log" element={<AuditLogPage />} />
-            <Route path="/tenants/:tenantId/proposals" element={<ProposalQueuePage />} />
+            <Route
+              path="/tenants/:tenantId/proposals/:proposalId?"
+              element={<ProposalQueuePage />}
+            />
             <Route path="/tenants/:tenantId/reviews" element={<ReviewCampaignsPage />} />
             <Route path="/members" element={<CurrentTenantRedirect suffix="/members" />} />
             <Route path="/audit-log" element={<CurrentTenantRedirect suffix="/audit-log" />} />

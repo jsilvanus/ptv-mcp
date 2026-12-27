@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { ApiError, apiFetch, errorMessage } from '../api/client';
 import type {
   ProposalDetails,
@@ -15,6 +15,7 @@ import { ProposalPreview } from './ProposalPreview';
 import { ManualPublishPanel } from './ManualPublishPanel';
 import { QualityFindings } from './QualityFindings';
 import { PROPOSAL_KIND_LABELS } from './ptvLabels';
+import { proposalTitle } from './proposalTitle';
 import { roleAtLeast } from '../auth/roles';
 
 const STATUSES: ProposalStatus[] = [
@@ -29,104 +30,158 @@ const STATUSES: ProposalStatus[] = [
 const WAITING_FOR_ME = 'waiting';
 type StatusFilter = ProposalStatus | typeof WAITING_FOR_ME;
 
+/** Unknown or missing filter values fall back to pending. */
+function parseFilter(value: string | null): StatusFilter {
+  if (value === WAITING_FOR_ME || (value !== null && (STATUSES as string[]).includes(value))) {
+    return value as StatusFilter;
+  }
+  return 'pending';
+}
+
+const STATUS_CHIP: Record<ProposalStatus, string> = {
+  pending: 'warn',
+  applying: 'neutral',
+  approved: 'ok',
+  applied: 'ok',
+  rejected: 'error',
+  failed: 'error',
+};
+
+type ListResult = { items: ProposalSummary[] } | { error: string } | { forbidden: true };
+/** One fetch of a proposal: its data, or why it could not be read. */
+interface DetailResult {
+  data?: ProposalDetails;
+  error?: string;
+  notFound?: boolean;
+  forbidden?: boolean;
+}
+type DetailState = DetailResult & { id: string };
+
+async function fetchList(tenantId: string, status: StatusFilter): Promise<ListResult> {
+  try {
+    const items = await apiFetch<ProposalSummary[]>(
+      status === WAITING_FOR_ME
+        ? `/tenants/${tenantId}/proposals?waitingForMe=true`
+        : `/tenants/${tenantId}/proposals?status=${status}`,
+    );
+    return { items };
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 403) return { forbidden: true };
+    return { error: errorMessage(err, 'Could not load proposal queue.') };
+  }
+}
+
+async function fetchDetail(tenantId: string, proposalId: string): Promise<DetailResult> {
+  try {
+    const data = await apiFetch<ProposalDetails>(`/tenants/${tenantId}/proposals/${proposalId}`);
+    return { data };
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 403) return { forbidden: true };
+    if (err instanceof ApiError && err.status === 404) {
+      return {
+        error: 'This proposal was not found. The link may be wrong, or it was removed.',
+        notFound: true,
+      };
+    }
+    return { error: errorMessage(err, 'Could not load proposal details.') };
+  }
+}
+
+/**
+ * The queue. The list and the open proposal are separate: the list comes
+ * from `?status=`, the open proposal from the URL's `:proposalId`. Opening
+ * a proposal never refetches the list. Responses for a proposal that is no
+ * longer in the URL are dropped, so details and decision buttons always
+ * belong to the id in the address bar.
+ */
 export function ProposalQueuePage() {
-  const { tenantId } = useParams<{ tenantId: string }>();
+  const { tenantId, proposalId } = useParams<{ tenantId: string; proposalId?: string }>();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const status = parseFilter(searchParams.get('status'));
   const { currentTenant } = useTenants();
-  const [status, setStatus] = useState<StatusFilter>('pending');
-  const [items, setItems] = useState<ProposalSummary[]>([]);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [selected, setSelected] = useState<ProposalDetails | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [loadingDetails, setLoadingDetails] = useState(false);
-  const [resolvingAction, setResolvingAction] = useState<ProposalResolveAction | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [forbidden, setForbidden] = useState(false);
   // Contributors view proposals; resolving needs Approver, applying Publisher.
   const canReview = roleAtLeast(currentTenant?.role, 'contributor');
   const canResolve = roleAtLeast(currentTenant?.role, 'approver');
   const canApply = roleAtLeast(currentTenant?.role, 'publisher');
 
-  const loadList = useCallback(async () => {
+  const [list, setList] = useState<{ key: string; result: ListResult } | null>(null);
+  const [detail, setDetail] = useState<DetailState | null>(null);
+  const [resolving, setResolving] = useState<ProposalResolveAction | null>(null);
+  const [resolveError, setResolveError] = useState<{ id: string; message: string } | null>(null);
+  const activeIdRef = useRef(proposalId);
+
+  useEffect(() => {
+    activeIdRef.current = proposalId;
+  }, [proposalId]);
+
+  const listKey = `${tenantId ?? ''}|${status}`;
+  const listResult = list?.key === listKey ? list.result : null;
+
+  useEffect(() => {
     if (!tenantId || !canReview) return;
-    setLoading(true);
-    setError(null);
-    setForbidden(false);
-    try {
-      const list = await apiFetch<ProposalSummary[]>(
-        status === WAITING_FOR_ME
-          ? `/tenants/${tenantId}/proposals?waitingForMe=true`
-          : `/tenants/${tenantId}/proposals?status=${status}`,
-      );
-      setItems(list);
-      if (list.length === 0) {
-        setSelectedId(null);
-        setSelected(null);
-      } else {
-        // Keep the selection while it is still in the list.
-        setSelectedId((current) =>
-          current && list.some((proposal) => proposal.id === current)
-            ? current
-            : (list[0]?.id ?? null),
-        );
-      }
-    } catch (err) {
-      if (err instanceof ApiError && err.status === 403) {
-        setForbidden(true);
-      } else {
-        setError(errorMessage(err, 'Could not load proposal queue.'));
-      }
-    } finally {
-      setLoading(false);
-    }
+    let stale = false;
+    void fetchList(tenantId, status).then((result) => {
+      if (!stale) setList({ key: `${tenantId}|${status}`, result });
+    });
+    return () => {
+      stale = true;
+    };
   }, [tenantId, status, canReview]);
 
-  const loadSelected = useCallback(async () => {
-    if (!tenantId || !selectedId || !canReview) return;
-    setLoadingDetails(true);
-    setError(null);
-    try {
-      const details = await apiFetch<ProposalDetails>(
-        `/tenants/${tenantId}/proposals/${selectedId}`,
-      );
-      setSelected(details);
-    } catch (err) {
-      if (err instanceof ApiError && err.status === 403) {
-        setForbidden(true);
-      } else {
-        setError(errorMessage(err, 'Could not load proposal details.'));
-      }
-    } finally {
-      setLoadingDetails(false);
-    }
-  }, [tenantId, selectedId, canReview]);
-
   useEffect(() => {
-    void loadList();
-  }, [loadList]);
+    if (!tenantId || !proposalId || !canReview) return;
+    let stale = false;
+    void fetchDetail(tenantId, proposalId).then((result) => {
+      if (!stale) setDetail({ id: proposalId, ...result });
+    });
+    return () => {
+      stale = true;
+    };
+  }, [tenantId, proposalId, canReview]);
 
-  useEffect(() => {
-    void loadSelected();
-  }, [loadSelected]);
+  const shown = detail && detail.id === proposalId ? detail : null;
+
+  async function refreshList(): Promise<void> {
+    if (!tenantId) return;
+    const result = await fetchList(tenantId, status);
+    setList({ key: `${tenantId}|${status}`, result });
+  }
+
+  async function reloadDetail(): Promise<void> {
+    const id = proposalId;
+    if (!tenantId || !id) return;
+    const result = await fetchDetail(tenantId, id);
+    if (activeIdRef.current !== id) return;
+    // A failed reload keeps the data on screen and shows the error above it.
+    setDetail((prev) => ({
+      ...result,
+      id,
+      data: result.data ?? (prev?.id === id ? prev.data : undefined),
+    }));
+  }
 
   async function resolve(action: ProposalResolveAction): Promise<void> {
-    if (!tenantId || !selectedId) return;
-    setResolvingAction(action);
-    setError(null);
+    const id = proposalId;
+    if (!tenantId || !id) return;
+    setResolving(action);
+    setResolveError(null);
     try {
       const updated = await apiFetch<ProposalDetails>(
-        `/tenants/${tenantId}/proposals/${selectedId}/resolve`,
+        `/tenants/${tenantId}/proposals/${id}/resolve`,
         {
           method: 'POST',
           body: JSON.stringify({ action }),
         },
       );
-      setSelected(updated);
-      await loadList();
+      if (activeIdRef.current === id) setDetail({ id, data: updated });
     } catch (err) {
-      setError(errorMessage(err, 'Could not resolve proposal.'));
+      if (activeIdRef.current === id) {
+        setResolveError({ id, message: errorMessage(err, 'Could not resolve proposal.') });
+      }
     } finally {
-      setResolvingAction(null);
+      setResolving(null);
     }
+    await refreshList();
   }
 
   if (!canReview) {
@@ -140,165 +195,274 @@ export function ProposalQueuePage() {
     );
   }
 
-  if (forbidden) {
-    return (
-      <div>
-        <h1>Proposal queue</h1>
-        <p className="error">You don't have permission to review this tenant's proposals.</p>
-      </div>
-    );
-  }
+  const listForbidden = listResult !== null && 'forbidden' in listResult;
+  const detailForbidden = shown?.forbidden === true;
 
   return (
-    <div>
+    <div className={`proposal-page ${proposalId ? 'is-detail' : 'is-list'}`}>
       <h1>Proposal queue</h1>
 
-      <label htmlFor="proposal-status">Status filter</label>
-      <br />
-      <select
-        id="proposal-status"
-        value={status}
-        onChange={(e) => setStatus(e.target.value as StatusFilter)}
-      >
-        <option value={WAITING_FOR_ME}>waiting for my review</option>
-        {STATUSES.map((value) => (
-          <option key={value} value={value}>
-            {value}
-          </option>
-        ))}
-      </select>
-
-      {error && <p className="error">{error}</p>}
-      {loading ? (
-        <p className="muted">Loading…</p>
+      {listForbidden || detailForbidden ? (
+        <p className="error">You don't have permission to review this tenant's proposals.</p>
       ) : (
         <div className="split-view">
-          <div className="card">
-            <h2 style={{ marginTop: 0 }}>Proposals</h2>
-            {items.length === 0 ? (
+          <section className="card proposal-list">
+            <label htmlFor="proposal-status">Status filter</label>
+            <br />
+            <select
+              id="proposal-status"
+              value={status}
+              onChange={(e) => setSearchParams({ status: e.target.value })}
+            >
+              <option value={WAITING_FOR_ME}>waiting for my review</option>
+              {STATUSES.map((value) => (
+                <option key={value} value={value}>
+                  {value}
+                </option>
+              ))}
+            </select>
+
+            <h2>Proposals</h2>
+            {listResult === null ? (
+              <p className="muted">Loading…</p>
+            ) : 'error' in listResult ? (
+              <p className="error">{listResult.error}</p>
+            ) : listResult.items.length === 0 ? (
               <p className="muted">
                 {status === WAITING_FOR_ME
                   ? 'Nothing is waiting for your review.'
                   : `No proposals with status "${status}".`}
               </p>
             ) : (
-              <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: 8 }}>
-                {items.map((proposal) => (
+              <ul className="row-list proposal-rows">
+                {listResult.items.map((proposal) => (
                   <li key={proposal.id}>
-                    <button
-                      onClick={() => setSelectedId(proposal.id)}
-                      style={{ width: '100%', textAlign: 'left' }}
+                    <Link
+                      className="proposal-row"
+                      to={{
+                        pathname: `/tenants/${tenantId}/proposals/${proposal.id}`,
+                        search: `?status=${status}`,
+                      }}
+                      aria-current={proposal.id === proposalId ? 'page' : undefined}
                     >
-                      <strong>{proposalTarget(proposal)}</strong>
-                      <br />
+                      <span className="proposal-row-title">{proposalTitle(proposal)}</span>
                       <span className="muted">
-                        {PROPOSAL_KIND_LABELS[proposal.kind]} · {proposal.status}
+                        {PROPOSAL_KIND_LABELS[proposal.kind]} · proposed{' '}
+                        {new Date(proposal.createdAt).toLocaleDateString('fi-FI')}
+                        {proposal.environment === 'test' ? ' · Test' : ''}
                       </span>
-                    </button>
+                    </Link>
                   </li>
                 ))}
               </ul>
             )}
-          </div>
+          </section>
 
-          <div className="card">
-            <h2 style={{ marginTop: 0 }}>Review</h2>
-            {loadingDetails ? (
-              <p className="muted">Loading details…</p>
-            ) : !selected ? (
+          <section className="card proposal-detail">
+            {!proposalId ? (
               <p className="muted">Select a proposal to review.</p>
             ) : (
-              <>
-                <p>
-                  <strong>{PROPOSAL_KIND_LABELS[selected.kind]}:</strong> {proposalTarget(selected)}
-                  <br />
-                  <strong>Status:</strong> {selected.status}
-                  <br />
-                  <strong>Correlation:</strong> {selected.correlationId}
-                  {selected.reviewItemId && (
-                    <>
-                      <br />
-                      <strong>From review item:</strong> {selected.reviewItemId}
-                    </>
-                  )}
-                </p>
-                {tenantId && selected.status === 'approved' && selected.manualPublish && (
-                  <ManualPublishPanel
-                    key={selected.id}
-                    tenantId={tenantId}
-                    proposalId={selected.id}
-                    sheet={selected.manualPublish}
-                    publishedInPtv={selected.publishedInPtv}
-                    canConfirm={canResolve}
-                    onConfirmed={(updated) => {
-                      setSelected(updated);
-                      void loadList();
-                    }}
-                  />
-                )}
-                <DiffView diff={selected.diff} />
-                {selected.proposed && selected.kind !== 'connection_update' && (
-                  <ProposalPreview key={selected.id} entity={selected.proposed} />
-                )}
-                {selected.quality && (
-                  <>
-                    <h3>Automated checks</h3>
-                    <QualityFindings findings={selected.quality.findings} />
-                  </>
-                )}
-                {tenantId && (
-                  <ProposalReviewers
-                    key={selected.id}
-                    tenantId={tenantId}
-                    proposal={selected}
-                    canResolve={canResolve}
-                    onChanged={loadSelected}
-                  />
-                )}
-                {tenantId && (
-                  <ProposalComments
-                    key={selected.id}
-                    tenantId={tenantId}
-                    proposalId={selected.id}
-                    comments={selected.comments ?? []}
-                    onAdded={loadSelected}
-                  />
-                )}
-                {selected.status === 'pending' && canResolve && (
-                  <p style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-                    <button
-                      className="primary"
-                      disabled={resolvingAction !== null}
-                      onClick={() => void resolve('approve_and_export')}
-                    >
-                      {resolvingAction === 'approve_and_export' ? 'Resolving…' : 'Approve + export'}
-                    </button>
-                    {canApply && (
-                      <button
-                        className="primary"
-                        disabled={resolvingAction !== null}
-                        onClick={() => void resolve('approve_and_apply')}
-                      >
-                        {resolvingAction === 'approve_and_apply' ? 'Resolving…' : 'Approve + apply'}
-                      </button>
-                    )}
-                    <button
-                      disabled={resolvingAction !== null}
-                      onClick={() => void resolve('reject')}
-                    >
-                      {resolvingAction === 'reject' ? 'Resolving…' : 'Reject'}
-                    </button>
-                  </p>
-                )}
-              </>
+              <ProposalDetailPane
+                tenantId={tenantId ?? ''}
+                proposalId={proposalId}
+                status={status}
+                shown={shown}
+                canResolve={canResolve}
+                canApply={canApply}
+                resolving={resolving}
+                resolveError={resolveError?.id === proposalId ? resolveError.message : null}
+                onResolve={(action) => void resolve(action)}
+                onReload={() => reloadDetail()}
+                onManualConfirmed={(updated) => {
+                  if (activeIdRef.current === proposalId) {
+                    setDetail({ id: proposalId, data: updated });
+                  }
+                  void refreshList();
+                }}
+              />
             )}
-          </div>
+          </section>
         </div>
       )}
     </div>
   );
 }
 
-function proposalTarget(proposal: ProposalSummary): string {
-  return proposal.serviceId || '(not created yet)';
+function ProposalDetailPane({
+  tenantId,
+  proposalId,
+  status,
+  shown,
+  canResolve,
+  canApply,
+  resolving,
+  resolveError,
+  onResolve,
+  onReload,
+  onManualConfirmed,
+}: {
+  tenantId: string;
+  proposalId: string;
+  status: StatusFilter;
+  shown: DetailState | null;
+  canResolve: boolean;
+  canApply: boolean;
+  resolving: ProposalResolveAction | null;
+  resolveError: string | null;
+  onResolve: (action: ProposalResolveAction) => void;
+  onReload: () => Promise<void>;
+  onManualConfirmed: (updated: ProposalDetails) => void;
+}) {
+  const back = (
+    <Link className="back-link" to={`/tenants/${tenantId}/proposals?status=${status}`}>
+      ← Proposals
+    </Link>
+  );
+
+  // Error states always show the way back, also on desktop.
+  const backAlways = (
+    <Link
+      className="back-link back-link-visible"
+      to={`/tenants/${tenantId}/proposals?status=${status}`}
+    >
+      ← Proposals
+    </Link>
+  );
+
+  if (!shown) {
+    return (
+      <>
+        {back}
+        <p className="muted">Loading details…</p>
+      </>
+    );
+  }
+  if (shown.forbidden) {
+    return (
+      <>
+        {backAlways}
+        <p className="error">You don't have permission to view this proposal.</p>
+      </>
+    );
+  }
+  const d = shown.data;
+  if (!d) {
+    return (
+      <>
+        {backAlways}
+        <p className="error" role="alert">
+          {shown.error ?? 'Could not load proposal details.'}
+        </p>
+      </>
+    );
+  }
+  const canDecide = d.status === 'pending' && canResolve;
+  const busy = resolving !== null;
+
+  return (
+    <>
+      {back}
+      <h2 className="proposal-title">{proposalTitle(d)}</h2>
+      <p className="chips">
+        <span className="chip neutral">{PROPOSAL_KIND_LABELS[d.kind]}</span>
+        <span className={`chip ${STATUS_CHIP[d.status]}`}>{d.status}</span>
+        <span className="chip neutral">{d.environment === 'test' ? 'Test' : 'Production'}</span>
+      </p>
+      {shown.error && (
+        <p className="error" role="alert">
+          {shown.error}
+        </p>
+      )}
+
+      <details className="tech-details">
+        <summary>Technical details</summary>
+        <dl className="kv wrap-anywhere">
+          <dt>PTV id</dt>
+          <dd>{d.serviceId || '(not created yet)'}</dd>
+          <dt>Correlation id</dt>
+          <dd>{d.correlationId}</dd>
+          {d.reviewItemId && (
+            <>
+              <dt>Review item id</dt>
+              <dd>{d.reviewItemId}</dd>
+            </>
+          )}
+        </dl>
+      </details>
+
+      {d.status === 'approved' && d.manualPublish && (
+        <ManualPublishPanel
+          key={d.id}
+          tenantId={tenantId}
+          proposalId={d.id}
+          sheet={d.manualPublish}
+          publishedInPtv={d.publishedInPtv}
+          canConfirm={canResolve}
+          onConfirmed={onManualConfirmed}
+        />
+      )}
+
+      <h3>{d.diff.length === 1 ? '1 change' : `${d.diff.length} changes`}</h3>
+      <DiffView diff={d.diff} />
+
+      {d.proposed && d.kind !== 'connection_update' && (
+        <ProposalPreview key={d.id} entity={d.proposed} />
+      )}
+
+      {d.quality && (
+        <section>
+          <h3>Automated checks</h3>
+          <QualityFindings findings={d.quality.findings} />
+        </section>
+      )}
+
+      <ProposalReviewers
+        key={d.id}
+        tenantId={tenantId}
+        proposal={d}
+        canResolve={canResolve}
+        onChanged={onReload}
+      />
+
+      <ProposalComments
+        key={d.id}
+        tenantId={tenantId}
+        proposalId={d.id}
+        comments={d.comments ?? []}
+        onAdded={onReload}
+      />
+
+      {canDecide && (
+        <section className="decision" aria-labelledby={`decision-${proposalId}`}>
+          <h3 id={`decision-${proposalId}`}>Your decision</h3>
+          <div className="action-row">
+            <button
+              className="primary"
+              disabled={busy}
+              onClick={() => onResolve('approve_and_export')}
+            >
+              {resolving === 'approve_and_export' ? 'Resolving…' : 'Approve + export'}
+            </button>
+            {canApply && (
+              <button
+                className="primary"
+                disabled={busy}
+                onClick={() => onResolve('approve_and_apply')}
+              >
+                {resolving === 'approve_and_apply' ? 'Resolving…' : 'Approve + apply'}
+              </button>
+            )}
+            <button disabled={busy} onClick={() => onResolve('reject')}>
+              {resolving === 'reject' ? 'Resolving…' : 'Reject'}
+            </button>
+          </div>
+          {resolveError && (
+            <p className="error" role="alert">
+              {resolveError}
+            </p>
+          )}
+        </section>
+      )}
+    </>
+  );
 }

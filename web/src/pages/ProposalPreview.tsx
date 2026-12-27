@@ -39,28 +39,27 @@ export function ProposalPreview({
     <section>
       <h3>{title}</h3>
       {languages.length > 1 && (
-        <p style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+        <div className="segmented" role="group" aria-label="Language">
           {languages.map((code) => (
             <button
               key={code}
-              className={code === language ? 'primary' : undefined}
+              type="button"
+              aria-pressed={code === language}
               onClick={() => setLanguage(code)}
             >
               {languageLabel(code)}
             </button>
           ))}
-        </p>
+        </div>
       )}
-      <h4 style={{ marginBottom: 4 }}>
-        {text('names') ?? <span className="muted">(ei nimeä)</span>}
-      </h4>
-      {text('summaries') && <p style={{ fontStyle: 'italic' }}>{text('summaries')}</p>}
-      {text('descriptions') && <p style={{ whiteSpace: 'pre-wrap' }}>{text('descriptions')}</p>}
+      <h4 className="preview-name">{text('names') ?? <span className="muted">(ei nimeä)</span>}</h4>
+      {text('summaries') && <p className="preview-summary">{text('summaries')}</p>}
+      {text('descriptions') && <p className="pre">{text('descriptions')}</p>}
       <ChannelDetails entity={entity} language={language} />
       {CODE_LIST_FIELDS.filter((field) => (entity[field]?.length ?? 0) > 0).map((field) => (
         <div key={field}>
           <strong>{FIELD_LABELS[field]}</strong>
-          <ul style={{ marginTop: 4 }}>
+          <ul className="tight-list">
             {entity[field]!.map((entry) => (
               <li key={codeEntryKey(entry)} title={entry.uri}>
                 {codeEntryLabel(entry)}

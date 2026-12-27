@@ -13,41 +13,26 @@ export function QualityFindings({ findings }: { findings: QualityFinding[] }) {
     a.severity === b.severity ? 0 : a.severity === 'error' ? -1 : 1,
   );
   return (
-    <div className="table-scroll">
-      <table>
-        <thead>
-          <tr>
-            <th>Check</th>
-            <th>Field</th>
-            <th>Finding</th>
-          </tr>
-        </thead>
-        <tbody>
-          {sorted.map((finding, index) => (
-            <tr key={`${finding.checkId}-${finding.field}-${finding.language ?? ''}-${index}`}>
-              <td>
-                <span className={finding.severity === 'error' ? 'error' : 'muted'}>
-                  {finding.severity === 'error' ? 'Error' : 'Warning'}
-                </span>{' '}
-                {finding.checkId}
-              </td>
-              <td>
-                {finding.field}
-                {finding.language ? ` (${finding.language})` : ''}
-              </td>
-              <td>
-                {finding.message}
-                {finding.excerpt && (
-                  <>
-                    <br />
-                    <span className="muted">“{finding.excerpt}”</span>
-                  </>
-                )}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <ul className="finding-list">
+      {sorted.map((finding, index) => (
+        <li
+          key={`${finding.checkId}-${finding.field}-${finding.language ?? ''}-${index}`}
+          className="finding"
+        >
+          <p className="finding-head">
+            <span className={`chip ${finding.severity === 'error' ? 'error' : 'warn'}`}>
+              {finding.severity === 'error' ? 'Error' : 'Warning'}
+            </span>
+            <code>{finding.checkId}</code>
+          </p>
+          <p className="muted">
+            {finding.field}
+            {finding.language ? ` (${finding.language})` : ''}
+          </p>
+          <p>{finding.message}</p>
+          {finding.excerpt && <p className="muted">“{finding.excerpt}”</p>}
+        </li>
+      ))}
+    </ul>
   );
 }

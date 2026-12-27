@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { apiFetch, errorMessage } from '../api/client';
 import type { ChangeReadiness, MyTasks, PtvEnvironment } from '../api/types';
 import { EnvironmentSelect } from '../components/EnvironmentSelect';
-import { PROPOSAL_KIND_LABELS } from './ptvLabels';
+import { proposalTitle } from './proposalTitle';
 
 const READINESS_LABELS: Record<ChangeReadiness, string> = {
   ready_to_resolve: 'Ready to approve or reject',
@@ -65,8 +65,8 @@ export function MyTasksPanel({ tenantId }: { tenantId: string }) {
                   {tasks.changesToHandle.map((change) => (
                     <tr key={change.id}>
                       <td>
-                        <Link to={`/tenants/${tenantId}/proposals`}>
-                          {PROPOSAL_KIND_LABELS[change.kind]} · {change.serviceId || 'new service'}
+                        <Link to={`/tenants/${tenantId}/proposals/${change.id}`}>
+                          {proposalTitle(change)}
                         </Link>
                       </td>
                       <td>{READINESS_LABELS[change.readiness]}</td>

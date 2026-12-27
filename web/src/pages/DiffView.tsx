@@ -14,7 +14,7 @@ function CodeListChange({ before, after }: { before: unknown; after: unknown }) 
   const newKeys = new Set(newEntries.map(codeEntryKey));
   const removed = oldEntries.filter((entry) => !newKeys.has(codeEntryKey(entry)));
   return (
-    <ul style={{ margin: 0, paddingLeft: 18 }}>
+    <ul className="tight-list">
       {newEntries.map((entry) => (
         <li key={codeEntryKey(entry)} title={entry.uri}>
           {oldKeys.has(codeEntryKey(entry)) ? (
@@ -46,38 +46,26 @@ export function DiffView({ diff }: { diff: ServiceDiffEntry[] }) {
     return <p className="muted">No field changes in this proposal.</p>;
   }
   return (
-    <div className="table-scroll">
-      <table>
-        <thead>
-          <tr>
-            <th>Field</th>
-            <th>Before</th>
-            <th>After</th>
-          </tr>
-        </thead>
-        <tbody>
-          {diff.map((entry) =>
-            isCodeListField(entry.field) ? (
-              <tr key={entry.field}>
-                <td title={entry.field}>{fieldLabel(entry.field)}</td>
-                <td colSpan={2}>
-                  <CodeListChange before={entry.before} after={entry.after} />
-                </td>
-              </tr>
-            ) : (
-              <tr key={entry.field}>
-                <td title={entry.field}>{fieldLabel(entry.field)}</td>
-                <td className="muted" style={{ whiteSpace: 'pre-wrap' }}>
-                  {formatFieldValue(entry.field, entry.before)}
-                </td>
-                <td style={{ whiteSpace: 'pre-wrap' }}>
-                  {formatFieldValue(entry.field, entry.after)}
-                </td>
-              </tr>
-            ),
+    <div className="diff-list">
+      {diff.map((entry) => (
+        <section key={entry.field} className="diff-field">
+          <h4 title={entry.field}>{fieldLabel(entry.field)}</h4>
+          {isCodeListField(entry.field) ? (
+            <CodeListChange before={entry.before} after={entry.after} />
+          ) : (
+            <div className="diff-sides">
+              <div className="diff-side">
+                <span className="diff-side-label muted">Before</span>
+                <div className="muted pre">{formatFieldValue(entry.field, entry.before)}</div>
+              </div>
+              <div className="diff-side">
+                <span className="diff-side-label">After</span>
+                <div className="pre">{formatFieldValue(entry.field, entry.after)}</div>
+              </div>
+            </div>
           )}
-        </tbody>
-      </table>
+        </section>
+      ))}
     </div>
   );
 }
