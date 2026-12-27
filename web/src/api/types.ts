@@ -125,6 +125,8 @@ export interface ReviewCandidate {
   name: string;
   email: string;
   role: MembershipRole;
+  /** The reference the signed-in user's AI assistant knows this person by (`self` for you). */
+  reference: string;
 }
 
 /** Mirrors src/ptv/domain.ts's CodeListEntry. */

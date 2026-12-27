@@ -315,62 +315,72 @@ export function registerProposalTools(tool: RegisterTool, deps: ToolDeps): void 
         waitingForMe: z.boolean().optional(),
       },
     },
-    (args, extra) =>
-      listProposals(
-        resolveRole,
-        proposalService,
-        toolContext(extra),
-        args.status,
-        args.waitingForMe ?? false,
-      ),
+    async (args, extra) =>
+      (
+        await listProposals(
+          resolveRole,
+          proposalService,
+          toolContext(extra),
+          args.status,
+          args.waitingForMe ?? false,
+        )
+      ).map((proposal) => deps.people(extra).proposalSummary(proposal)),
   );
 
   tool(
     'ptv_get_proposal',
     {
       description:
-        'Read one proposal and re-diff it against the current service state for review. Requires the Contributor role (Ehdottaja) or above.',
+        'Read one proposal and re-diff it against the current service state for review. People appear as member references (member:XXXXXXXX or self), and contact details in comments are masked. Requires the Contributor role (Ehdottaja) or above.',
       inputSchema: {
         proposalId: z.string(),
       },
     },
-    (args, extra) =>
-      getProposal(
-        resolveRole,
-        registry,
-        proposalService,
-        auditService,
-        toolContext(extra),
-        args.proposalId,
-      ),
+    async (args, extra) =>
+      deps
+        .people(extra)
+        .proposalDetails(
+          await getProposal(
+            resolveRole,
+            registry,
+            proposalService,
+            auditService,
+            toolContext(extra),
+            args.proposalId,
+          ),
+        ),
   );
 
   tool(
     'ptv_comment_proposal',
     {
       description:
-        'Add a comment to a proposal, e.g. a review note or the reason for a change. Requires the Contributor role (Ehdottaja) or above. Comments show up in ptv_get_proposal and the web review page.',
+        'Add a comment to a proposal, e.g. a review note or the reason for a change. Do not write names, email addresses or phone numbers in it. The reviewer is named by reference. Requires the Contributor role (Ehdottaja) or above. Comments show up in ptv_get_proposal and the web review page.',
       inputSchema: {
         proposalId: z.string(),
         comment: z.string().min(1).max(MAX_COMMENT_LENGTH),
       },
     },
-    (args, extra) =>
-      commentOnProposal(
-        resolveRole,
-        proposalService,
-        auditService,
-        toolContext(extra),
-        args.proposalId,
-        args.comment,
-      ),
+    async (args, extra) =>
+      deps
+        .people(extra)
+        .comment(
+          await commentOnProposal(
+            resolveRole,
+            proposalService,
+            auditService,
+            toolContext(extra),
+            args.proposalId,
+            args.comment,
+          ),
+        ),
   );
 
   tool(
     'ptv_request_review',
     {
       description:
-        'Name required reviewers (emails or user ids of Contributor+ members) for a pending proposal. Approving then waits until every reviewer has signed off with ptv_sign_off_proposal. The proposer or an Approver (Hyväksyjä) may ask. Without reviewers, lists the possible ones.',
+        'Name required reviewers for a pending proposal, by member reference (member:XXXXXXXX, as listed by this tool without reviewers, or `self` for yourself). Never an email address, a name or a user id. Approving then waits until every reviewer has signed off with ptv_sign_off_proposal. The proposer or an Approver (Hyväksyjä) may ask. Without reviewers, lists the possible ones as references with their roles.',
       inputSchema: {
         proposalId: z.string(),
         reviewers: z.array(z.string().min(1)).max(20).optional(),
@@ -378,20 +388,22 @@ export function registerProposalTools(tool: RegisterTool, deps: ToolDeps): void 
     },
     async (args, extra) => {
       const ctx = toolContext(extra);
+      const view = deps.people(extra);
+      const candidates = await listReviewCandidates(resolveRole, deps.listMembers, ctx);
       if (!args.reviewers || args.reviewers.length === 0) {
-        return {
-          possibleReviewers: await listReviewCandidates(resolveRole, deps.listMembers, ctx),
-        };
+        return { possibleReviewers: view.possibleReviewers(candidates) };
       }
-      return await requestReview(
+      const reviewerUserIds = view.reviewerUserIds(args.reviewers, candidates);
+      const reviewers = await requestReview(
         resolveRole,
         deps.listMembers,
         proposalService,
         auditService,
         ctx,
         args.proposalId,
-        args.reviewers,
+        reviewerUserIds,
       );
+      return view.proposalReviewers(reviewers);
     },
   );
 
@@ -406,16 +418,20 @@ export function registerProposalTools(tool: RegisterTool, deps: ToolDeps): void 
         comment: z.string().max(MAX_COMMENT_LENGTH).optional(),
       },
     },
-    (args, extra) =>
-      signOffProposal(
-        resolveRole,
-        proposalService,
-        auditService,
-        toolContext(extra),
-        args.proposalId,
-        args.decision,
-        args.comment,
-      ),
+    async (args, extra) =>
+      deps
+        .people(extra)
+        .proposalReviewers(
+          await signOffProposal(
+            resolveRole,
+            proposalService,
+            auditService,
+            toolContext(extra),
+            args.proposalId,
+            args.decision,
+            args.comment,
+          ),
+        ),
   );
 
   tool(
@@ -428,19 +444,23 @@ export function registerProposalTools(tool: RegisterTool, deps: ToolDeps): void 
         action: z.enum(['approve_and_export', 'approve_and_apply', 'reject']),
       },
     },
-    (args, extra) =>
-      resolveProposal(
-        resolveRole,
-        registry,
-        proposalService,
-        auditService,
-        validator,
-        toolContext(extra),
-        args.proposalId,
-        args.action,
-        requireFourEyes,
-        { enforceGrantEnvironment: true },
-      ),
+    async (args, extra) =>
+      deps
+        .people(extra)
+        .proposalDetails(
+          await resolveProposal(
+            resolveRole,
+            registry,
+            proposalService,
+            auditService,
+            validator,
+            toolContext(extra),
+            args.proposalId,
+            args.action,
+            requireFourEyes,
+            { enforceGrantEnvironment: true },
+          ),
+        ),
   );
 
   tool(
@@ -456,17 +476,21 @@ export function registerProposalTools(tool: RegisterTool, deps: ToolDeps): void 
           .describe('New services and channels only: the id PTV gave the created item.'),
       },
     },
-    (args, extra) =>
-      confirmManualPublish(
-        resolveRole,
-        registry,
-        proposalService,
-        auditService,
-        toolContext(extra),
-        args.proposalId,
-        args.ptvId,
-        { enforceGrantEnvironment: true },
-      ),
+    async (args, extra) =>
+      deps
+        .people(extra)
+        .proposalDetails(
+          await confirmManualPublish(
+            resolveRole,
+            registry,
+            proposalService,
+            auditService,
+            toolContext(extra),
+            args.proposalId,
+            args.ptvId,
+            { enforceGrantEnvironment: true },
+          ),
+        ),
   );
 
   tool(

@@ -9,6 +9,7 @@ import type {
 } from '../api/types';
 import { useTenants } from '../tenants/TenantContext';
 import { DiffView } from './DiffView';
+import { AssistantReferences } from './AssistantReferences';
 import { ProposalComments } from './ProposalComments';
 import { ProposalReviewers } from './ProposalReviewers';
 import { ProposalPreview } from './ProposalPreview';
@@ -169,6 +170,7 @@ export function ProposalQueuePage() {
       </select>
 
       {error && <p className="error">{error}</p>}
+      {tenantId && <AssistantReferences key={tenantId} tenantId={tenantId} />}
       {loading ? (
         <p className="muted">Loading…</p>
       ) : (

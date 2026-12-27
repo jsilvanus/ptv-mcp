@@ -28,7 +28,7 @@ export type ChangeReadiness =
 
 export interface ChangeToHandle extends ProposalSummary {
   readiness: ChangeReadiness;
-  reviewers: Pick<ProposalReviewer, 'userName' | 'decision'>[];
+  reviewers: Pick<ProposalReviewer, 'userId' | 'userName' | 'decision'>[];
 }
 
 export interface MyTasks {
@@ -73,7 +73,11 @@ async function changesToHandle(
     return {
       ...toSummary(proposal),
       readiness,
-      reviewers: reviewers.map((r) => ({ userName: r.userName, decision: r.decision })),
+      reviewers: reviewers.map((r) => ({
+        userId: r.userId,
+        userName: r.userName,
+        decision: r.decision,
+      })),
     };
   });
   for (const proposal of approved.filter((p) => p.environment === ctx.environment)) {

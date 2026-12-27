@@ -36,6 +36,7 @@ import { OAuthService } from './mcp/oauthService.js';
 import { OidcClient } from './oidc/oidcClient.js';
 import { OidcService } from './oidc/oidcService.js';
 import { oidcRoutes } from './routes/oidc.js';
+import { MemberReferences } from './mcp/people.js';
 
 export interface BuildAppOptions {
   config: Pick<
@@ -209,7 +210,14 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     jwtSecret: config.jwtSecret,
     oauthService,
     publicUrl: config.mcpPublicUrl,
-    serverDeps: { db, registry, auditService, validator, proposalService },
+    serverDeps: {
+      db,
+      registry,
+      auditService,
+      validator,
+      proposalService,
+      memberReferences: new MemberReferences(config.jwtSecret),
+    },
   });
   await app.register(auditLogRoutes, { auditService, jwtSecret: config.jwtSecret, db });
   await app.register(proposalRoutes, {

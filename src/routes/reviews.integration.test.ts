@@ -322,6 +322,27 @@ describe('review campaign routes and tools', () => {
     expect(reviewerTasks.json()).toMatchObject({ changesToHandle: [], openCampaigns: [] });
     expect((reviewerTasks.json() as { reviewItems: unknown[] }).reviewItems).toHaveLength(3);
 
+    // The web inbox still shows each required reviewer's name (the MCP projection drops it).
+    await app.inject({
+      method: 'POST',
+      url: `/tenants/${tenantId}/proposals/${proposal.proposalId}/reviewers`,
+      headers: auth(reviewer.token),
+      payload: { reviewers: [other.userId] },
+    });
+    const webTasks = await app.inject({
+      method: 'GET',
+      url: `/tenants/${tenantId}/my-tasks?environment=test`,
+      headers: auth(publisher.token),
+    });
+    const webChanges = (
+      webTasks.json() as {
+        changesToHandle: { reviewers: { userName: string; decision: string }[] }[];
+      }
+    ).changesToHandle;
+    expect(webChanges[0]?.reviewers).toEqual([
+      expect.objectContaining({ userName: 'Toinen', decision: 'pending' }),
+    ]);
+
     const confirmed = await app.inject({
       method: 'POST',
       url: `/tenants/${tenantId}/review-items/${good.id}/complete`,

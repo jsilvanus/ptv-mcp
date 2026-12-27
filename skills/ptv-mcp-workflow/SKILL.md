@@ -191,8 +191,12 @@ has the proper channels linked.
    published service, channel and organisation becomes a **review item**,
    and the automated checks (`ptv_check_quality`) run on each one.
 2. **Assign** (Publisher+): `ptv_review_assign` gives items to reviewers
-   (Ehdottaja/Contributor+). Assign by item ids, or by kind and/or
-   organisation (e.g. all channels of one parish to its office secretary).
+   (Ehdottaja/Contributor+). Name the reviewer by member reference
+   (`member:XXXXXXXX`, or `self`), never by name or email; called without a
+   reviewer it lists the possible ones. If the user names a person, ask for
+   the reference shown under "Names in the AI assistant" in the web UI.
+   Assign by item ids, or by kind and/or organisation (e.g. all channels of
+   one parish to its office secretary).
 3. **Review** (the assigned reviewer): `ptv_review_my_items`, then for each
    item `ptv_review_get_item`. That shows the current PTV data, fresh
    automated findings and any linked proposals. With the reviewer, check

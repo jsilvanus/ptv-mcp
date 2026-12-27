@@ -389,11 +389,23 @@ describe('proposalQueue', () => {
       ['vicar@example.test'],
     );
     expect(requested).toEqual([expect.objectContaining({ userId: 'user-2', decision: 'pending' })]);
-    await expect(
-      requestReview(readerResolver, members, api, audit, ctx, queued.proposalId, [
-        'viewer@example.test',
-      ]),
-    ).rejects.toThrow(/not a Contributor.*Kirkkoherra <Vicar@example.test>/);
+    // The refusal names the input only; it lists no members (names or emails).
+    const refused = await requestReview(
+      readerResolver,
+      members,
+      api,
+      audit,
+      ctx,
+      queued.proposalId,
+      ['viewer@example.test'],
+    ).then(
+      () => {
+        throw new Error('the refusal was expected');
+      },
+      (err: unknown) => err as Error,
+    );
+    expect(refused.message).toMatch(/^viewer@example\.test is not a Contributor/);
+    expect(refused.message).not.toContain('Vicar@example.test');
     await expect(
       requestReview(readerResolver, members, api, audit, ctx, queued.proposalId, ['user-1']),
     ).rejects.toThrow(/proposer cannot review/);

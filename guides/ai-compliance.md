@@ -56,6 +56,11 @@ rules that keep AI-assisted publishing lawful and trustworthy. They are
   Only a Julkaisija (Publisher) with a write-capable PTV connection
   can apply it to PTV. Every resolution re-diffs against the *current* PTV
   data, so the approver sees what will really change.
+- **Members are references to the AI.** The AI sees members only as
+  references (`member:XXXXXXXX`, or `self`), never as names, email addresses
+  or user ids. Email addresses and phone numbers in comments, notes and
+  campaign names are masked. A name written inside a comment is not
+  recognised, so do not write names there. See `docs/mcp-personal-data.md`.
 - **Audit trail.** Proposing, reviewing, approving and applying are
   recorded in the audit log under one correlation ID, with the approving
   user. This is the organisation's evidence of human editorial control.
