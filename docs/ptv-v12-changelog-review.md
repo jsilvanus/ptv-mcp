@@ -33,7 +33,15 @@ Source: the Finnish v12 changelog on kehittajille.suomi.fi (the "muutosloki" pag
 - Multiple API keys per organisation (up to 10).
 - Usage types on general descriptions: `Church`, `EmploymentArea`, `Municipality`, `Other`, `WellbeingServicesCounty`.
 
+## Outcome of the 2026-12-27 check
+- The vendored spec `docs/ptv-api-documentation.json` is now the document fetched on 2026-12-27 from docs.palvelutietovaranto.suomi.fi/api-documentation/v12/openapi.json (version field still 0.1.0 in the document).
+- Path set: the only path that changed is the connection path parameter (`channelContentId` to `serviceChannelContentId`). The adapter already reads `serviceChannelContentId` with a fallback to `channelContentId`.
+- The adapter already uses the new path names (`/service-channel`, `/region-codes`, `/wellbeing-services-county-codes`) and channel types (`EService`, `TelephoneService`, etc.). `normalizeChannelType` accepts them.
+- The spec has 380 component schemas (320 before). Most are new service-hour and channel schemas. Only the response schemas the adapter reads were checked.
+- Wire types are generated from the spec into `src/ptv/v12/wire-types.ts` (openapi-typescript, as for v11). The hand-written `wireModel.ts` is kept for now.
+- `src/ptv/v12/specPaths.test.ts` fails if the adapter calls a path the vendored spec does not document.
+
 ## Still to do
-1. Get the current OpenAPI document (docs.palvelutietovaranto.suomi.fi, `/api-documentation/v12/`), or allow that host so the build can fetch it.
-2. Replace `docs/ptv-api-documentation.json` with it and rerun the contract and live tests.
-3. Update `src/ptv/v12/adapter.ts`, `client.ts`, `wireModel.ts` and the mappers for the renames above; generate wire types if the spec allows it (Phase 9 item).
+1. Move the adapter's hand-written wire model onto the generated types, field by field.
+2. Live verification against the test environment with a real key (the pilot tenant is still unconfirmed).
+3. Write-side v12 (phases 10 and 11) waits for DVV's write beta. The import API is still test-only.
