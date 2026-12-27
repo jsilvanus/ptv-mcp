@@ -93,6 +93,8 @@ export interface ProposalSummary {
   resolvedAt: string | null;
   /** Set when the proposal answers a review campaign item. */
   reviewItemId: string | null;
+  /** The service, channel or organisation name; null when unknown (connections). */
+  targetName: string | null;
   createdAt: string;
   updatedAt: string;
 }

@@ -18,6 +18,7 @@ import {
 } from './proposalKinds.js';
 import type { ServiceDiffEntry } from './proposeChanges.js';
 import { resolveWriteAdapter, WriteApiNotSelectedError, type ToolContext } from './toolContext.js';
+import { targetNameOf } from './targetName.js';
 
 export class ValidationFailedError extends Error {
   constructor(public readonly errors: { field: string; message: string }[]) {
@@ -43,6 +44,8 @@ export interface QueueDeps {
 export interface PreparedChange<K extends ProposalKind> {
   proposed: KindProposed<K>;
   diff: ServiceDiffEntry[];
+  /** An update's target as it is now, when the kind reads one (its name is listed). */
+  current?: unknown;
 }
 
 /** What a kind's queue function hands the pipeline to queue. */
@@ -119,10 +122,13 @@ export async function queueKindProposal<K extends ProposalKind, T extends Prepar
     result: 'Proposed',
     ...(request.correlationId ? { correlationId: request.correlationId } : {}),
   });
+  // The name a list shows: an update's current name, a new item's proposed one.
+  const targetName = targetNameOf(handler.creates ? proposed : prepared.current);
   const proposal = await deps.proposalService.createPending({
     tenantId: ctx.tenantId,
     kind: request.kind,
     serviceId: request.targetId,
+    targetName,
     environment: ctx.environment,
     proposedByUserId: ctx.actingUserId,
     changes: handler.store(request.changes(prepared)),

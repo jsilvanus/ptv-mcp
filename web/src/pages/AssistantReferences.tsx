@@ -20,7 +20,7 @@ export function AssistantReferences({ tenantId }: { tenantId: string }) {
   }
 
   return (
-    <details className="card" onToggle={onToggle}>
+    <details className="card assistant-references" onToggle={onToggle}>
       <summary>Names in the AI assistant</summary>
       <p className="muted">
         The AI assistant sees these references instead of names. Give it a reference when you want
@@ -28,19 +28,11 @@ export function AssistantReferences({ tenantId }: { tenantId: string }) {
       </p>
       {error && <p className="error">{error}</p>}
       {candidates && (
-        <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
+        <ul className="assistant-list">
           {candidates.map((candidate) => (
-            <li
-              key={candidate.userId}
-              style={{
-                display: 'flex',
-                flexWrap: 'wrap',
-                gap: '0.25rem 0.5rem',
-                padding: '0.25rem 0',
-              }}
-            >
-              <span style={{ overflowWrap: 'anywhere' }}>{candidate.name}</span>
-              <code style={{ overflowWrap: 'anywhere' }}>
+            <li key={candidate.userId} className="assistant-item">
+              <span className="assistant-name">{candidate.name}</span>
+              <code className="assistant-reference">
                 {candidate.reference === 'self' ? 'self (you)' : candidate.reference}
               </code>
             </li>

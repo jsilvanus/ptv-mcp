@@ -66,51 +66,39 @@ export function ManualPublishPanel({
         ))}
       </ol>
       {sheet.fields.length > 0 && (
-        <div className="table-scroll">
-          <table>
-            <thead>
-              <tr>
-                <th>PTV field</th>
-                <th>Now</th>
-                <th>Enter</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              {sheet.fields.map((field, index) => (
-                <tr key={`${field.field}-${field.language ?? ''}-${index}`}>
-                  <td>
-                    {field.label}
-                    {field.language ? ` (${field.language})` : ''}
-                  </td>
-                  <td className="muted" style={{ whiteSpace: 'pre-wrap' }}>
-                    {field.before ?? ''}
-                  </td>
-                  <td style={{ whiteSpace: 'pre-wrap' }}>{field.after}</td>
-                  <td>
-                    <button type="button" onClick={() => void copy(index, field.after)}>
-                      {copied === index ? 'Copied' : 'Copy'}
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <ul className="finding-list">
+          {sheet.fields.map((field, index) => (
+            <li key={`${field.field}-${field.language ?? ''}-${index}`} className="finding">
+              <p className="finding-head">
+                <strong>
+                  {field.label}
+                  {field.language ? ` (${field.language})` : ''}
+                </strong>
+                <button type="button" onClick={() => void copy(index, field.after)}>
+                  {copied === index ? 'Copied' : 'Copy'}
+                </button>
+              </p>
+              <dl className="kv">
+                <div className="kv-row">
+                  <dt>Now</dt>
+                  <dd className="muted pre">{field.before ?? ''}</dd>
+                </div>
+                <div className="kv-row">
+                  <dt>Enter</dt>
+                  <dd className="pre">{field.after}</dd>
+                </div>
+              </dl>
+            </li>
+          ))}
+        </ul>
       )}
       {canConfirm && (
-        <p
-          style={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            gap: 8,
-            alignItems: 'center',
-          }}
-        >
+        <p className="action-row">
           {sheet.action === 'create' && (
             <>
               <label htmlFor="manual-publish-ptv-id">Id of the new item in PTV</label>
               <input
+                className="field-full"
                 id="manual-publish-ptv-id"
                 value={ptvId}
                 onChange={(e) => setPtvId(e.target.value)}

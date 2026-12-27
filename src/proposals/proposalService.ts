@@ -29,6 +29,8 @@ export interface ProposalRecord {
   kind: ProposalKind;
   /** The target service or channel; for `service_create`, the new service once applied, else ''. */
   serviceId: string;
+  /** The target's name for lists (see src/mcp/targetName.ts); null when there is none. */
+  targetName: string | null;
   environment: 'test' | 'production';
   proposedByUserId: string;
   status: ProposalStatus;
@@ -93,6 +95,8 @@ export class ProposalService {
     tenantId: string;
     kind?: ProposalKind;
     serviceId: string;
+    /** See ProposalRecord.targetName; stored as null when omitted. */
+    targetName?: string | null;
     environment: 'test' | 'production';
     proposedByUserId: string;
     changes: StoredChanges;
@@ -107,6 +111,7 @@ export class ProposalService {
           tenantId: input.tenantId,
           kind: input.kind ?? 'service_update',
           serviceId: input.serviceId,
+          targetName: input.targetName ?? null,
           environment: input.environment,
           proposedByUserId: input.proposedByUserId,
           status: 'pending',

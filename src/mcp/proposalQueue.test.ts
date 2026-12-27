@@ -86,6 +86,7 @@ function fakeProposalService() {
         tenantId: input.tenantId,
         kind: input.kind ?? 'service_update',
         serviceId: input.serviceId,
+        targetName: input.targetName ?? null,
         environment: input.environment,
         proposedByUserId: input.proposedByUserId,
         status: 'pending',
@@ -1332,5 +1333,61 @@ describe('proposalQueue', () => {
         expect.objectContaining({ environment: 'production' }),
       );
     });
+  });
+});
+
+describe('proposal target names', () => {
+  it('stores the current name of an updated service, and lists it', async () => {
+    const registry = buildRegistry();
+    const audit = fakeAuditService();
+    const { rows, api } = fakeProposalService();
+
+    const queued = await queueProposal(readerResolver, registry, audit, api, ctx, service.id, {
+      names: { fi: 'Uusi nimi' },
+    });
+
+    expect(rows[0]?.targetName).toBe('Vanha nimi');
+    const listed = await listProposals(editorResolver, api, ctx, 'pending');
+    expect(listed.find((p) => p.id === queued.proposalId)?.targetName).toBe('Vanha nimi');
+  });
+
+  it('stores the proposed name of a new service', async () => {
+    const audit = fakeAuditService();
+    const { rows, api } = fakeProposalService();
+    const newService: Partial<Service> = {
+      ...service,
+      names: { sv: 'Ny tjänst', fi: ' Uusi palvelu ' },
+    };
+    delete newService.id;
+    delete newService.modifiedAt;
+    delete newService.publishingStatus;
+
+    await queueNewServiceProposal(
+      readerResolver,
+      audit,
+      api,
+      new V11ChangeValidator(),
+      ctx,
+      newService,
+    );
+
+    expect(rows[0]).toMatchObject({ kind: 'service_create', targetName: 'Uusi palvelu' });
+  });
+
+  it('stores null for a connection, which has no name of its own', async () => {
+    const adapter = new InMemoryPtvAdapter({
+      services: [{ ...service, serviceChannelIds: ['ch-1'] }],
+      connections: [{ serviceId: 'svc-1', channelId: 'ch-1', chargeType: 'FreeOfCharge' }],
+      capabilities: apiUserCapabilities,
+    });
+    const registry: PtvAdapterRegistry = { resolve: vi.fn(async () => adapter) };
+    const audit = fakeAuditService();
+    const { rows, api } = fakeProposalService();
+
+    await queueConnectionProposal(readerResolver, registry, audit, api, ctx, service.id, 'ch-1', {
+      chargeType: 'Chargeable',
+    });
+
+    expect(rows[0]).toMatchObject({ kind: 'connection_update', targetName: null });
   });
 });

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { apiFetch, currentUserId, errorMessage } from '../api/client';
 import type { ProposalDetails, ReviewCandidate, ReviewDecision } from '../api/types';
 
@@ -25,6 +25,8 @@ export function ProposalReviewers({
   onChanged: () => Promise<void>;
 }) {
   const me = currentUserId();
+  const commentId = useId();
+  const reviewerId = useId();
   const reviewers = proposal.reviewers ?? [];
   const pending = proposal.status === 'pending';
   const myReview = reviewers.find((reviewer) => reviewer.userId === me);
@@ -88,28 +90,29 @@ export function ProposalReviewers({
       {reviewers.length === 0 ? (
         <p className="muted">No required reviewers.</p>
       ) : (
-        <ul style={{ listStyle: 'none', padding: 0, display: 'grid', gap: 8 }}>
+        <ul className="plain-list">
           {reviewers.map((reviewer) => (
             <li key={reviewer.userId}>
               <strong>{reviewer.userName}</strong> · {DECISION_LABELS[reviewer.decision]}
-              {reviewer.comment && (
-                <p style={{ margin: '4px 0 0', whiteSpace: 'pre-wrap' }}>{reviewer.comment}</p>
-              )}
+              {reviewer.comment && <p className="pre">{reviewer.comment}</p>}
             </li>
           ))}
         </ul>
       )}
 
       {pending && myReview && (
-        <div style={{ display: 'grid', gap: 8 }}>
+        <div className="stack-form">
+          <label htmlFor={commentId}>Comment for your sign-off</label>
           <textarea
+            id={commentId}
+            className="field-full"
             value={comment}
             onChange={(event) => setComment(event.target.value)}
             rows={2}
             maxLength={4000}
-            placeholder="Comment for your sign-off (optional)"
+            placeholder="Optional"
           />
-          <p style={{ display: 'flex', flexWrap: 'wrap', gap: 8, margin: 0 }}>
+          <p className="action-row">
             <button className="primary" disabled={busy} onClick={() => void signOff('approved')}>
               Hyväksyn
             </button>
@@ -121,8 +124,14 @@ export function ProposalReviewers({
       )}
 
       {canRequest && available.length > 0 && (
-        <p style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-          <select value={chosen} onChange={(event) => setChosen(event.target.value)}>
+        <p className="action-row">
+          <label htmlFor={reviewerId}>Reviewer</label>
+          <select
+            id={reviewerId}
+            className="field-full"
+            value={chosen}
+            onChange={(event) => setChosen(event.target.value)}
+          >
             <option value="">Choose a reviewer…</option>
             {available.map((candidate) => (
               <option key={candidate.userId} value={candidate.userId}>

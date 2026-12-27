@@ -16,6 +16,13 @@ export const proposals = pgTable('proposals', {
     .references(() => tenants.id, { onDelete: 'cascade' }),
   kind: proposalKindEnum('kind').notNull().default('service_update'),
   serviceId: text('service_id').notNull(),
+  /**
+   * The name shown in lists: an update's target as it is now, a create's
+   * proposed name (names fi, else sv, else en). Filled at queue time from
+   * entities already read, so listing never reads PTV. Null when there is
+   * no name (a connection, or a proposal queued before this column existed).
+   */
+  targetName: text('target_name'),
   environment: ptvEnvironmentEnum('environment').notNull(),
   proposedByUserId: uuid('proposed_by_user_id')
     .notNull()
