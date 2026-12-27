@@ -31,7 +31,7 @@ through the `ptv_get_guide` tool, `ptv-guide://{topic}` resources and the
 Requires Node.js 22+ and a PostgreSQL 16 instance.
 
 ```bash
-cp .env.example .env    # fill in MASTER_ENCRYPTION_KEY for local dev
+cp .env.example .env    # fill in MASTER_ENCRYPTION_KEY and JWT_SECRET for local dev
 npm install
 ```
 
@@ -55,15 +55,28 @@ docker compose up
 ## Single sign-on (OpenID Connect)
 
 ptv-mcp can let people sign in through an OpenID Connect identity provider
-(for example authentik). ptv-mcp is only a *Relying Party* toward the IdP:
-it never issues ID tokens and publishes no JWKS. It stays the OAuth
-authorization server and resource server for MCP clients (`/oauth/*`,
-`/mcp`), so MCP clients, consent and the PTV connection choice work as
-before; OIDC only adds another way to sign in.
+(for example authentik or Tunnus). Toward the IdP, ptv-mcp is a *Relying Party*
+for the web UI (`/oidc/login`, `/oidc/callback`, `/oidc/session`): it never
+issues ID tokens and publishes no JWKS.
 
-OIDC is off unless `OIDC_ISSUER` is set. When it is set, the web UI login
-page and the MCP authorization page show a single sign-on button next to
-the email + password form (password sign-in keeps working).
+For MCP clients (`/oauth/*`, `/mcp`), behavior depends on `OIDC_ISSUER`:
+
+- **When `OIDC_ISSUER` is unset**: ptv-mcp acts as a standalone OAuth
+  authorization server and resource server for MCP clients.
+- **When `OIDC_ISSUER` is set**: `/.well-known/oauth-protected-resource`
+  advertises `OIDC_ISSUER` as the authorization server, `GET /oauth/authorize`
+  and `POST /oauth/token` relay to `${OIDC_ISSUER}/auth` and
+  `${OIDC_ISSUER}/token` (falling back to local sign-in/token exchange when
+  `local=true`/`direct=true` or for locally issued codes/refresh tokens), and
+  `POST /mcp` verifies RS256 JWTs against the IdP's JWKS before falling back to
+  local OAuth tokens. `POST /oidc/backchannel` accepts OIDC Back-Channel Logout
+  (and `https://tunnus.fi/event/mcp-revoke`) tokens to revoke MCP refresh tokens
+  and web UI sessions.
+
+OIDC web sign-in is off unless `OIDC_ISSUER` is set. When it is set, the web UI
+login page and the local MCP authorization page show a single sign-on button
+next to the email + password form (password sign-in keeps working unless
+`AUTH_MODE=oidc`).
 
 | Variable | Meaning |
 | --- | --- |
@@ -75,6 +88,7 @@ the email + password form (password sign-in keeps working).
 | `OIDC_CREATE_USERS` | `true` = create a ptv-mcp account (no password, no memberships) for an IdP user who has none. Default `false`. Only created from a trusted email (see below). |
 | `OIDC_TRUST_EMAIL` | `true` = link to an existing account by email even when the IdP does not say `email_verified: true`. Default `false`. |
 | `OIDC_POST_LOGOUT_REDIRECT_URI` | Where the IdP returns the browser after sign-out (RP-initiated logout). Default `<MCP public URL>/login`; register it at the IdP. |
+| `OIDC_JWKS_URI` | Optional override for the IdP's JWKS endpoint used for MCP RS256 JWT verification and `/oidc/backchannel`. Default `${OIDC_ISSUER}/jwks`. `https:` required in production. |
 | `AUTH_MODE` | `both` (default with OIDC) = password and SSO. `oidc` = SSO only (see below). `local` = password only; refused while `OIDC_ISSUER` is set. `oidc` and `both` require `OIDC_ISSUER`. |
 | `OIDC_BREAK_GLASS_EMAILS` | Comma-separated emails that keep password sign-in in `oidc` mode. Empty = no break-glass account. |
 | `OIDC_GROUP_SYNC` | `true` = groups from the IdP grant tenant roles at each SSO sign-in (see "Group sync" below). Default `false` (automatically enabled if `OIDC_GROUP_ROLE_MAP` is set). Needs `OIDC_ISSUER`. |
@@ -82,6 +96,7 @@ the email + password form (password sign-in keeps working).
 | `OIDC_GROUP_PREFIX` | Prefix of the groups hierarchy; leading `/` is stripped and a trailing `/` is added if missing. Default `parish/`. Matches the structure used by Tavaranpaikka. |
 | `OIDC_GROUP_APP` | Comma-separated list of application names recognized in `<prefix><tenant-slug>/<app>-<role>`. Default `ptv,ptv-mcp`. |
 | `OIDC_GROUP_ROLE_MAP` | Optional JSON string matching Tavaranpaikka's `OIDC_GROUP_ROLE_MAP` (e.g. `{"parish/riihimaki":"viewer","parish/riihimaki/ptv-publisher":"publisher"}` or multi-tenant format). |
+| `DEFAULT_TENANT_SLUG` | Default tenant slug for simple `OIDC_GROUP_ROLE_MAP` string entries without an explicit `org` (alias `DEFAULT_ORGANIZATION_SLUG`). Default `riihimaki`. |
 
 ### SSO-only mode (`AUTH_MODE=oidc`)
 
@@ -216,9 +231,9 @@ PTV content and should not be enabled in routine production operation.
 
 ## Production
 
-- Use `docker-compose.production.yml` for production container runtime.
+- Use `deploy/docker-compose.yml` for the shared VPS deployment behind Traefik (includes the one-shot `migrate` service before `app`), or `docker-compose.production.yml` for a standalone production container runtime.
 - Production database is external (`DATABASE_URL`), not bundled in compose.
-- CI/CD image build + publish workflow: `.github/workflows/deploy.yml`.
+- CI/CD image build + publish (on push to `main` and `workflow_dispatch`) and manual VPS deploy (`workflow_dispatch`): `.github/workflows/deploy.yml`.
 
 ### Verified email (`REQUIRE_VERIFIED_EMAIL`)
 
@@ -247,7 +262,9 @@ Common tasks:
 npm run dev              # start the API with hot reload
 npm test                 # unit tests (no DB required)
 npm run test:integration # RLS / DB-backed tests (requires a migrated DB)
+npm run format           # Prettier check
 npm run lint
 npm run typecheck
-npm run build
+npm run build            # compile backend TypeScript
+npm run build:all        # compile backend and web UI (`web/dist`)
 ```
