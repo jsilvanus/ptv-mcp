@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PtvV11Adapter } from './adapter.js';
-import type { V11ApiTokenCache } from './auth/apiTokenCache.js';
+import type { V11ApiTokenCache } from './auth/apiLogin.js';
 
 // A stateful stand-in for PTV v11's service endpoints. A PUT changes what the
 // next read returns, so an apply can be checked by reading back. No network.
