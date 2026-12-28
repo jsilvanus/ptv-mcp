@@ -32,7 +32,7 @@ import { ptvV12Routes } from './routes/ptvV12.js';
 import { ptvV11ApiUserRoutes } from './routes/ptvV11ApiUser.js';
 import { mcpRoutes, type TunnusGateway } from './mcp/httpTransport.js';
 import { createTunnusVerifier } from './mcp/tunnusAccess.js';
-import { resolveTunnusPrincipal } from './mcp/tunnusIdentity.js';
+import { resolveTunnusPrincipal, type TunnusIdentityDeps } from './mcp/tunnusIdentity.js';
 import { mcpOAuthRoutes } from './mcp/oauthRoutes.js';
 import { OAuthService } from './mcp/oauthService.js';
 import { OidcClient } from './oidc/oidcClient.js';
@@ -52,6 +52,7 @@ export interface BuildAppOptions {
     | 'ptvV11OAuthClientSecret'
     | 'ptvV11OAuthRedirectUri'
     | 'mcpPublicUrl'
+    | 'mcpGatewayClientIds'
     | 'webDevUrl'
     | 'oidc'
   > & {
@@ -214,9 +215,15 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     jwtSecret: config.jwtSecret,
     oauthService,
     publicUrl: config.mcpPublicUrl,
-    tunnus: config.oidc
-      ? tunnusGateway(db, tenantService, config.oidc.issuer, config.mcpPublicUrl)
-      : undefined,
+    tunnus:
+      config.oidc && config.mcpGatewayClientIds.length > 0
+        ? tunnusGateway(
+            { db, tenantService, authService, adapterConfigService, tenantEnvironmentService },
+            config.oidc.issuer,
+            config.mcpPublicUrl,
+            config.mcpGatewayClientIds,
+          )
+        : undefined,
     serverDeps: {
       db,
       registry,
@@ -265,16 +272,16 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   return app;
 }
 
-/** Accepts Tunnus access tokens on /mcp: this issuer, this server's own address as audience. */
+/** Accepts Tunnus access tokens on /mcp from allowlisted clients, for this issuer and this address. */
 function tunnusGateway(
-  db: Database,
-  tenantService: TenantService,
+  deps: TunnusIdentityDeps,
   issuer: string,
   audience: string,
+  clientIds: readonly string[],
 ): TunnusGateway {
-  const verify = createTunnusVerifier({ issuer, audience });
+  const verify = createTunnusVerifier({ issuer, audience, clientIds });
   return {
     verify,
-    resolve: (verified) => resolveTunnusPrincipal(db, tenantService, verified),
+    resolve: (verified) => resolveTunnusPrincipal(deps, verified),
   };
 }

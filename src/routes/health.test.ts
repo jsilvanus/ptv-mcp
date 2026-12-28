@@ -14,6 +14,7 @@ describe('GET /health', () => {
         ptvV11OAuthClientSecret: '',
         ptvV11OAuthRedirectUri: '',
         mcpPublicUrl: 'https://ptv.mcp.test',
+        mcpGatewayClientIds: [],
       },
     });
 

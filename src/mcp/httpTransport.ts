@@ -6,7 +6,7 @@ import type { Transport } from '@modelcontextprotocol/sdk/shared/transport.js';
 import { createMcpServer, type McpServerDeps } from './mcpServer.js';
 import type { OAuthService } from './oauthService.js';
 import type { VerifiedTunnusToken } from './tunnusAccess.js';
-import { TunnusTokenError } from './tunnusAccess.js';
+import { TunnusTokenError, type TunnusRefusalReason } from './tunnusAccess.js';
 import type { TunnusPrincipal } from './tunnusIdentity.js';
 
 export interface McpRouteOptions {
@@ -76,7 +76,18 @@ export async function mcpRoutes(app: FastifyInstance, options: McpRouteOptions):
         authInfo = undefined;
       }
       if (!authInfo && options.tunnus) {
-        authInfo = await tunnusAuthInfo(header, options.tunnus);
+        const outcome = await tunnusAuthInfo(header, options.tunnus);
+        if (outcome.refusal) {
+          request.log.info({ reason: outcome.refusal.reason }, 'tunnus token refused');
+          if (SAFE_TO_SHOW.has(outcome.refusal.reason)) {
+            return reply.code(403).send({
+              jsonrpc: '2.0',
+              error: { code: -32001, message: outcome.refusal.message },
+              id: null,
+            });
+          }
+        }
+        authInfo = outcome.authInfo;
       }
     }
 
@@ -122,34 +133,45 @@ export async function mcpRoutes(app: FastifyInstance, options: McpRouteOptions):
   });
 }
 
+/** Refusals whose text is safe and useful to show the caller. Others only get the OAuth challenge. */
+const SAFE_TO_SHOW: ReadonlySet<TunnusRefusalReason> = new Set([
+  'unknown_person',
+  'disabled_person',
+  'no_membership',
+  'several_memberships',
+  'several_connections',
+]);
+
 /**
  * A Tunnus token that passes verification and identity lookup becomes an
  * AuthInfo with the same extra fields a local token has, plus `via: 'tunnus'`
- * so approve/apply/publish tools can refuse it. Any refusal means "no auth",
- * which the tool layer answers with the OAuth challenge.
+ * so tools can tell a gateway session apart. A refusal returns its reason and
+ * message; the caller decides what to show.
  */
 async function tunnusAuthInfo(
   header: string,
   gateway: TunnusGateway,
-): Promise<AuthInfo | undefined> {
+): Promise<{ authInfo?: AuthInfo; refusal?: TunnusTokenError }> {
   try {
     const verified = await gateway.verify(header.slice('Bearer '.length));
     const principal = await gateway.resolve(verified);
     return {
-      token: header,
-      clientId: verified.clientId ?? 'tunnus-client',
-      scopes: verified.scope ? verified.scope.split(' ') : [],
-      extra: {
-        userId: principal.userId,
-        tenantId: principal.tenantId,
-        environment: principal.environment,
-        readApiVersion: principal.readApiVersion,
-        ...(principal.writeApiVersion ? { writeApiVersion: principal.writeApiVersion } : {}),
-        via: 'tunnus',
+      authInfo: {
+        token: header,
+        clientId: verified.clientId,
+        scopes: verified.scope ? verified.scope.split(' ') : [],
+        extra: {
+          userId: principal.userId,
+          tenantId: principal.tenantId,
+          environment: principal.environment,
+          readApiVersion: principal.readApiVersion,
+          ...(principal.writeApiVersion ? { writeApiVersion: principal.writeApiVersion } : {}),
+          via: 'tunnus',
+        },
       },
     };
   } catch (err) {
-    if (err instanceof TunnusTokenError) return undefined;
+    if (err instanceof TunnusTokenError) return { refusal: err };
     throw err;
   }
 }
