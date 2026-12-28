@@ -7,14 +7,21 @@ ptv-mcp accepts a Tunnus access token on `POST /mcp` so that the Toolhub gateway
 | Setting | Value |
 |---|---|
 | `OIDC_ISSUER` | The Tunnus issuer, exactly as Tunnus lists it. Must match the token's `iss`. |
-| `MCP_PUBLIC_URL` | This server's address **without** `/mcp`. The token's `aud` must equal this value exactly. |
+| `MCP_PUBLIC_URL` | This server's public base address, without `/mcp`. It stays as it is: PTV's own tokens and the OIDC callback use it. |
 | `MCP_GATEWAY_CLIENT_IDS` | Comma-separated Tunnus client ids allowed to use the gateway, e.g. `toolhub-gateway`. Empty (the default) turns the gateway off. |
 
 Keys come from the issuer's discovery document (`jwks_uri`), read on first use.
 
+## Gateway provider entry in Tunnus
+
+- `clientId`: the provider entry's client id (the gateway's own machine-to-machine client), which goes in `MCP_GATEWAY_CLIENT_IDS`. It is not the browser sign-in client.
+- `resource`: `<MCP_PUBLIC_URL>/mcp`, exactly. Tunnus's allowed list must hold this address.
+- `scope`: `openid offline_access mcp`.
+
 ## What a Tunnus token must carry
 
-- `aud` exactly one value: `MCP_PUBLIC_URL`. A token that also names other apps is refused.
+- `aud` exactly one value: `<MCP_PUBLIC_URL>/mcp`, the address clients call. A token for `MCP_PUBLIC_URL` without `/mcp`, or for several addresses, is refused.
+- `typ` `at+jwt` (an access token, RFC 9068).
 - `client_id` on `MCP_GATEWAY_CLIENT_IDS`.
 - `scope` containing `mcp`.
 - `exp` and `sub`, and a valid signature from the issuer's keys.

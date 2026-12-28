@@ -1,4 +1,10 @@
-import { createRemoteJWKSet, jwtVerify, type JWTVerifyGetKey, type JWTPayload } from 'jose';
+import {
+  createRemoteJWKSet,
+  decodeProtectedHeader,
+  jwtVerify,
+  type JWTVerifyGetKey,
+  type JWTPayload,
+} from 'jose';
 
 /**
  * Tunnus access tokens on `/mcp`, for the Toolhub gateway. A token is accepted
@@ -105,8 +111,12 @@ export class TunnusRefusedToolError extends Error {
 export interface TunnusVerifierOptions {
   /** Tunnus issuer, exactly as in OIDC_ISSUER. */
   issuer: string;
-  /** This server's MCP address (MCP_PUBLIC_URL). The only accepted audience. */
-  audience: string;
+  /**
+   * The single audience this server accepts: the MCP address clients call,
+   * `<MCP_PUBLIC_URL>/mcp`. MCP_PUBLIC_URL alone is refused. A token naming
+   * any other value, or several values, is refused.
+   */
+  audiences: readonly string[];
   /** Client ids allowed to use the gateway (MCP_GATEWAY_CLIENT_IDS). */
   clientIds: readonly string[];
   /** Overrides the key source in tests; otherwise keys come from discovery. */
@@ -177,7 +187,7 @@ export function createTunnusVerifier(options: TunnusVerifierOptions) {
     try {
       ({ payload } = await jwtVerify(token, getKey, {
         issuer: options.issuer,
-        audience: options.audience,
+        audience: [...options.audiences],
         algorithms: ALLOWED_ALGORITHMS,
         requiredClaims: ['exp', 'sub'],
       }));
@@ -192,11 +202,21 @@ export function createTunnusVerifier(options: TunnusVerifierOptions) {
     }
     // Exactly one audience: a token that also names other apps is not for us.
     const audiences = Array.isArray(payload.aud) ? payload.aud : [payload.aud];
-    if (audiences.length !== 1 || audiences[0] !== options.audience) {
+    if (audiences.length !== 1 || !options.audiences.includes(audiences[0] as string)) {
       throw new TunnusTokenError(
         'wrong_audience',
         'Token must be issued for this MCP server only.',
       );
+    }
+    // Tunnus marks access tokens as at+jwt (RFC 9068); anything else is not one.
+    let typ: unknown;
+    try {
+      typ = decodeProtectedHeader(token).typ;
+    } catch {
+      typ = undefined;
+    }
+    if (typ !== 'at+jwt') {
+      throw new TunnusTokenError('bad_token', 'Token is not an access token.');
     }
     if (typeof payload.sub !== 'string' || payload.sub === '') {
       throw new TunnusTokenError('bad_token', 'Token has no subject.');

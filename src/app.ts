@@ -220,7 +220,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
         ? tunnusGateway(
             { db, tenantService, authService, adapterConfigService, tenantEnvironmentService },
             config.oidc.issuer,
-            config.mcpPublicUrl,
+            [`${config.mcpPublicUrl.replace(/\/+$/, '')}/mcp`],
             config.mcpGatewayClientIds,
           )
         : undefined,
@@ -276,10 +276,10 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
 function tunnusGateway(
   deps: TunnusIdentityDeps,
   issuer: string,
-  audience: string,
+  audiences: readonly string[],
   clientIds: readonly string[],
 ): TunnusGateway {
-  const verify = createTunnusVerifier({ issuer, audience, clientIds });
+  const verify = createTunnusVerifier({ issuer, audiences, clientIds });
   return {
     verify,
     resolve: (verified) => resolveTunnusPrincipal(deps, verified),

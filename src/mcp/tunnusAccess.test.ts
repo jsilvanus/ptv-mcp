@@ -17,12 +17,18 @@ type KeyLike = Awaited<ReturnType<typeof generateKeyPair>>['privateKey'];
 
 const ISSUER = 'https://tunnus.example.test';
 const AUDIENCE = 'https://ptv.example.test/mcp';
+const BASE = 'https://ptv.example.test';
 const CLIENT = 'toolhub-gateway';
 
 const keys = await generateKeyPair('RS256');
 
 function verifierWith(getKey: NonNullable<Parameters<typeof createTunnusVerifier>[0]['getKey']>) {
-  return createTunnusVerifier({ issuer: ISSUER, audience: AUDIENCE, clientIds: [CLIENT], getKey });
+  return createTunnusVerifier({
+    issuer: ISSUER,
+    audiences: [AUDIENCE],
+    clientIds: [CLIENT],
+    getKey,
+  });
 }
 
 const verify = verifierWith(async () => keys.publicKey);
@@ -32,7 +38,7 @@ async function tokenWith(
   options: { iss?: string; aud?: string | string[]; exp?: string | null; key?: KeyLike } = {},
 ) {
   let jwt = new SignJWT({ client_id: CLIENT, scope: 'mcp', ...claims })
-    .setProtectedHeader({ alg: 'RS256' })
+    .setProtectedHeader({ alg: 'RS256', typ: 'at+jwt' })
     .setIssuer(options.iss ?? ISSUER)
     .setAudience(options.aud ?? AUDIENCE)
     .setSubject('tunnus-sub-1')
@@ -60,6 +66,29 @@ describe('verifyTunnusAccessToken', () => {
     await expect(verify(await tokenWith({}, { iss: `${ISSUER}/` }))).rejects.toMatchObject({
       reason: 'wrong_issuer',
     });
+  });
+
+  it('refuses a token for MCP_PUBLIC_URL without /mcp', async () => {
+    await expect(verify(await tokenWith({}, { aud: BASE }))).rejects.toMatchObject({
+      reason: 'wrong_audience',
+    });
+  });
+
+  it('refuses a token whose only audience is a path under another app', async () => {
+    await expect(verify(await tokenWith({}, { aud: `${BASE}/vuorot/mcp` }))).rejects.toMatchObject({
+      reason: 'wrong_audience',
+    });
+  });
+
+  it('refuses a token without the at+jwt type', async () => {
+    const plain = await new SignJWT({ client_id: CLIENT, scope: 'mcp' })
+      .setProtectedHeader({ alg: 'RS256', typ: 'JWT' })
+      .setIssuer(ISSUER)
+      .setAudience(AUDIENCE)
+      .setSubject('tunnus-sub-1')
+      .setExpirationTime('5m')
+      .sign(keys.privateKey);
+    await expect(verify(plain)).rejects.toMatchObject({ reason: 'bad_token' });
   });
 
   it('refuses a token for another MCP address', async () => {
@@ -132,7 +161,7 @@ describe('verifyTunnusAccessToken', () => {
   it('with the gateway off (no clients), refuses every client', async () => {
     const off = createTunnusVerifier({
       issuer: ISSUER,
-      audience: AUDIENCE,
+      audiences: [AUDIENCE],
       clientIds: [],
       getKey: async () => keys.publicKey,
     });
@@ -169,9 +198,9 @@ describe('keys from the issuer discovery document', () => {
   afterAll(() => new Promise<void>((resolve) => server.close(() => resolve())));
 
   it('finds the keys through jwks_uri, with a path-prefixed issuer and no injected key', async () => {
-    const real = createTunnusVerifier({ issuer, audience: AUDIENCE, clientIds: [CLIENT] });
+    const real = createTunnusVerifier({ issuer, audiences: [AUDIENCE], clientIds: [CLIENT] });
     const jwt = await new SignJWT({ client_id: CLIENT, scope: 'mcp' })
-      .setProtectedHeader({ alg: 'RS256', kid: 'k1' })
+      .setProtectedHeader({ alg: 'RS256', kid: 'k1', typ: 'at+jwt' })
       .setIssuer(issuer)
       .setAudience(AUDIENCE)
       .setSubject('tunnus-sub-2')
@@ -184,7 +213,7 @@ describe('keys from the issuer discovery document', () => {
     const saved = discoveryIssuer;
     discoveryIssuer = 'http://127.0.0.1:1/elsewhere';
     try {
-      const real = createTunnusVerifier({ issuer, audience: AUDIENCE, clientIds: [CLIENT] });
+      const real = createTunnusVerifier({ issuer, audiences: [AUDIENCE], clientIds: [CLIENT] });
       const jwt = await tokenWith({}, { iss: issuer });
       await expect(real(jwt)).rejects.toMatchObject({ reason: 'discovery_failed' });
     } finally {

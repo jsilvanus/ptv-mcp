@@ -84,7 +84,7 @@ export function resolveReadAdapter(
  * registry refuses it below Publisher. Throws WriteApiNotSelectedError on
  * a read-only connection.
  */
-export function resolveWriteAdapter(
+export async function resolveWriteAdapter(
   registry: PtvAdapterRegistry,
   ctx: ToolContext,
 ): Promise<PtvAdapter> {

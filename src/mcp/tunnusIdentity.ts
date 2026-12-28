@@ -1,7 +1,12 @@
 import { and, eq } from 'drizzle-orm';
 import type { Database } from '../db/client.js';
 import { oidcIdentities, users } from '../db/schema/index.js';
-import type { AuthService } from '../auth/authService.js';
+import {
+  AccountLockedError,
+  EmailNotVerifiedError,
+  InvalidCredentialsError,
+  type AuthService,
+} from '../auth/authService.js';
 import type {
   PtvAdapterConfigService,
   PtvAdapterConfigRecord,
@@ -62,8 +67,16 @@ export async function resolveTunnusPrincipal(
   }
   try {
     await authService.assertCanSignIn(user.id);
-  } catch {
-    throw new TunnusTokenError('disabled_person', 'This person cannot sign in to PTV right now.');
+  } catch (err) {
+    // Only the sign-in refusals mean "disabled"; a database error must surface as a 500.
+    if (
+      err instanceof AccountLockedError ||
+      err instanceof EmailNotVerifiedError ||
+      err instanceof InvalidCredentialsError
+    ) {
+      throw new TunnusTokenError('disabled_person', 'This person cannot sign in to PTV right now.');
+    }
+    throw err;
   }
 
   const memberships = await tenantService.listTenantsForUser(user.id);
@@ -78,9 +91,12 @@ export async function resolveTunnusPrincipal(
   }
   const tenantId = memberships[0]!.tenantId;
 
-  // Make sure the public read default exists, as PTV's own sign-in does.
-  await adapterConfigService.ensureV11ReadDefaults(tenantId);
-  const configs = await adapterConfigService.list(tenantId);
+  // The public read default (test, v11) is created once, as PTV's own sign-in does.
+  let configs = await adapterConfigService.list(tenantId);
+  if (!configs.some((config) => config.environment === 'test' && config.apiVersion === 'v11')) {
+    await adapterConfigService.ensureV11ReadDefaults(tenantId);
+    configs = await adapterConfigService.list(tenantId);
+  }
 
   const writable: PtvAdapterConfigRecord[] = [];
   for (const config of configs) {
