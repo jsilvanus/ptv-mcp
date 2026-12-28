@@ -24,7 +24,12 @@ export type LocalizedText = Partial<Record<LanguageCode, string>>;
  * version on top of it: the public read still returns the published
  * version, the restricted `active` read returns the modified one.
  */
-export type PublishingStatus = 'Draft' | 'Published' | 'Modified' | 'Archived' | 'Withdrawn';
+/**
+ * `Unknown` is what a read returns when the API gives no status (PTV v12 responses
+ * carry none). It is never written.
+ */
+export type PublishingStatus =
+  'Draft' | 'Published' | 'Modified' | 'Archived' | 'Withdrawn' | 'Unknown';
 
 /** PTV's own identifier for an entity (its `contentId` / `id`), not our DB's primary key. */
 export type PtvContentId = string;

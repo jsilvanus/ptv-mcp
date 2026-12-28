@@ -245,6 +245,54 @@ describe('TenantService', () => {
       expect(removal?.afterState).toEqual({ droppedReviewerRequests: 1 });
     });
 
+    it('drops a demoted reviewer below approver on pending proposals, and audits the count', async () => {
+      const { tenantId, admin } = await tenantWithAdmin();
+      const member = await createUser('Demoted');
+      await service.addMember(tenantId, member.email, 'publisher', admin.id);
+      const proposals = new ProposalService(db);
+      const pending = await proposals.createPending({
+        tenantId,
+        serviceId: 'svc-governance',
+        environment: 'test',
+        proposedByUserId: admin.id,
+        changes: {},
+        queuedDiff: [],
+        correlationId: randomUUID(),
+      });
+      await proposals.addReviewers(tenantId, pending.id, [member.id], admin.id);
+
+      await service.updateMemberRole(tenantId, member.id, 'contributor', admin.id);
+
+      expect(await proposals.listReviewers(tenantId, pending.id)).toEqual([]);
+      const change = (
+        await new AuditService(db).listForTenant(tenantId, { resourceType: 'Membership' })
+      ).find((e) => e.action === 'UpdateMemberRole' && e.resourceId === member.id);
+      expect(change?.afterState).toEqual({ role: 'contributor', droppedReviewerRequests: 1 });
+    });
+
+    it('keeps the reviewer request when the role stays at approver or above', async () => {
+      const { tenantId, admin } = await tenantWithAdmin();
+      const member = await createUser('Still approver');
+      await service.addMember(tenantId, member.email, 'approver', admin.id);
+      const proposals = new ProposalService(db);
+      const pending = await proposals.createPending({
+        tenantId,
+        serviceId: 'svc-governance',
+        environment: 'test',
+        proposedByUserId: admin.id,
+        changes: {},
+        queuedDiff: [],
+        correlationId: randomUUID(),
+      });
+      await proposals.addReviewers(tenantId, pending.id, [member.id], admin.id);
+
+      await service.updateMemberRole(tenantId, member.id, 'publisher', admin.id);
+
+      expect(await proposals.listReviewers(tenantId, pending.id)).toEqual([
+        expect.objectContaining({ userId: member.id }),
+      ]);
+    });
+
     it('leaves a reviewer who is no longer a member out of the membersOnly list', async () => {
       const { tenantId, admin } = await tenantWithAdmin();
       const member = await createUser('Departed');

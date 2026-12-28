@@ -100,6 +100,10 @@ export interface PtvV11AdapterOptions {
   fetchImpl?: typeof fetch;
 }
 
+/** Shown with every v11 organisation write: v11 has no way to read an organisation's draft. */
+export const V11_ORGANIZATION_DRAFT_WARNING =
+  'PTV v11 cannot read organisation drafts. The change was built on the published version, not on any draft.';
+
 export class PtvV11Adapter implements PtvAdapter {
   private readonly client: PtvV11Client;
   private readonly capabilities: PtvAdapterCapabilities;
@@ -588,6 +592,7 @@ export class PtvV11Adapter implements PtvAdapter {
       organizationId: updated.id,
       publishingStatus: toPublishingStatus(updated.publishingStatus),
       appliedAt: new Date().toISOString(),
+      warnings: [V11_ORGANIZATION_DRAFT_WARNING],
     };
   }
 
