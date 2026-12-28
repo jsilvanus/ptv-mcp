@@ -1,3 +1,4 @@
+import { TunnusRefusedToolError } from './tunnusAccess.js';
 import type { AuditService } from '../audit/auditService.js';
 import { PartialWriteError, type PtvAdapter } from '../ptv/adapter.js';
 import type { PtvAdapterRegistry } from '../ptv/registry.js';
@@ -178,6 +179,7 @@ export async function auditedApply<K extends ProposalKind, R>(
   kind: K,
   plan: () => Promise<WritePlan<K, R>>,
 ): Promise<R> {
+  if (ctx.via === 'tunnus') throw new TunnusRefusedToolError(kind);
   if (!ctx.writeApiVersion) throw new WriteApiNotSelectedError();
   const handler: KindHandler<K> = PROPOSAL_KINDS[kind];
   const { correlationId, proposed, target, write } = await plan();

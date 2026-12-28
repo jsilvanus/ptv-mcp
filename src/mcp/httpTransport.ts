@@ -5,12 +5,22 @@ import type { AuthInfo } from '@modelcontextprotocol/sdk/server/auth/types.js';
 import type { Transport } from '@modelcontextprotocol/sdk/shared/transport.js';
 import { createMcpServer, type McpServerDeps } from './mcpServer.js';
 import type { OAuthService } from './oauthService.js';
+import type { VerifiedTunnusToken } from './tunnusAccess.js';
+import { TunnusTokenError, type TunnusRefusalReason } from './tunnusAccess.js';
+import type { TunnusPrincipal } from './tunnusIdentity.js';
 
 export interface McpRouteOptions {
   jwtSecret: string;
   serverDeps: McpServerDeps;
   oauthService: OAuthService;
   publicUrl: string;
+  /** Tunnus tokens for the Toolhub gateway. Undefined when OIDC is off. */
+  tunnus?: TunnusGateway | undefined;
+}
+
+export interface TunnusGateway {
+  verify(token: string): Promise<VerifiedTunnusToken>;
+  resolve(verified: VerifiedTunnusToken): Promise<TunnusPrincipal>;
 }
 
 function methodNotAllowed(): {
@@ -62,8 +72,22 @@ export async function mcpRoutes(app: FastifyInstance, options: McpRouteOptions):
       } catch (err) {
         // verifyAccessToken() turns every Error into Error('invalid_token').
         if (!(err instanceof Error && err.message === 'invalid_token')) throw err;
-        // Invalid bearer tokens are treated like missing credentials below;
-        // the tool handler will return the OAuth challenge.
+        // Not one of our tokens: try a Tunnus token below.
+        authInfo = undefined;
+      }
+      if (!authInfo && options.tunnus) {
+        const outcome = await tunnusAuthInfo(header, options.tunnus);
+        if (outcome.refusal) {
+          request.log.info({ reason: outcome.refusal.reason }, 'tunnus token refused');
+          if (SAFE_TO_SHOW.has(outcome.refusal.reason)) {
+            return reply.code(403).send({
+              jsonrpc: '2.0',
+              error: { code: -32001, message: outcome.refusal.message },
+              id: null,
+            });
+          }
+        }
+        authInfo = outcome.authInfo;
       }
     }
 
@@ -107,4 +131,47 @@ export async function mcpRoutes(app: FastifyInstance, options: McpRouteOptions):
   app.delete('/mcp', async (_request, reply) => {
     reply.code(405).send(methodNotAllowed());
   });
+}
+
+/** Refusals whose text is safe and useful to show the caller. Others only get the OAuth challenge. */
+const SAFE_TO_SHOW: ReadonlySet<TunnusRefusalReason> = new Set([
+  'unknown_person',
+  'disabled_person',
+  'no_membership',
+  'several_memberships',
+  'several_connections',
+]);
+
+/**
+ * A Tunnus token that passes verification and identity lookup becomes an
+ * AuthInfo with the same extra fields a local token has, plus `via: 'tunnus'`
+ * so tools can tell a gateway session apart. A refusal returns its reason and
+ * message; the caller decides what to show.
+ */
+async function tunnusAuthInfo(
+  header: string,
+  gateway: TunnusGateway,
+): Promise<{ authInfo?: AuthInfo; refusal?: TunnusTokenError }> {
+  try {
+    const verified = await gateway.verify(header.slice('Bearer '.length));
+    const principal = await gateway.resolve(verified);
+    return {
+      authInfo: {
+        token: header,
+        clientId: verified.clientId,
+        scopes: verified.scope ? verified.scope.split(' ') : [],
+        extra: {
+          userId: principal.userId,
+          tenantId: principal.tenantId,
+          environment: principal.environment,
+          readApiVersion: principal.readApiVersion,
+          ...(principal.writeApiVersion ? { writeApiVersion: principal.writeApiVersion } : {}),
+          via: 'tunnus',
+        },
+      },
+    };
+  } catch (err) {
+    if (err instanceof TunnusTokenError) return { refusal: err };
+    throw err;
+  }
 }

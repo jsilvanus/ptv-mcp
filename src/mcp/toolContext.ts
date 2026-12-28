@@ -1,3 +1,4 @@
+import { TunnusRefusedToolError } from './tunnusAccess.js';
 import type { PtvAdapter, PtvEnvironment } from '../ptv/adapter.js';
 import type { PtvAdapterRegistry } from '../ptv/registry.js';
 
@@ -15,6 +16,8 @@ export interface ToolContext {
   /** @deprecated Use readApiVersion/writeApiVersion. Kept for existing test/tool contexts during migration. */
   apiVersion?: string;
   actingUserId: string;
+  /** `tunnus` for a Toolhub gateway session: it may read and draft, never write. */
+  via?: 'local' | 'tunnus';
 }
 
 /**
@@ -81,10 +84,12 @@ export function resolveReadAdapter(
  * registry refuses it below Publisher. Throws WriteApiNotSelectedError on
  * a read-only connection.
  */
-export function resolveWriteAdapter(
+export async function resolveWriteAdapter(
   registry: PtvAdapterRegistry,
   ctx: ToolContext,
 ): Promise<PtvAdapter> {
+  // Second barrier behind the tool allowlist: a gateway session never reaches PTV's write API.
+  if (ctx.via === 'tunnus') throw new TunnusRefusedToolError('write');
   if (!ctx.writeApiVersion) throw new WriteApiNotSelectedError();
   return registry.resolve({
     tenantId: ctx.tenantId,

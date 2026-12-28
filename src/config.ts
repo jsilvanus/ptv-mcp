@@ -26,6 +26,8 @@ export interface AppConfig {
   ptvV11OAuthClientSecret: string;
   ptvV11OAuthRedirectUri: string;
   mcpPublicUrl: string;
+  /** `MCP_GATEWAY_CLIENT_IDS`: Tunnus clients allowed to call /mcp with a Tunnus token. Empty = gateway off. */
+  mcpGatewayClientIds: string[];
   /** Optional public URL path prefix; empty means the root installation. */
   domainPath: string;
   /**
@@ -361,6 +363,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     ptvV11OAuthClientSecret: env.PTV_V11_OAUTH_CLIENT_SECRET ?? '',
     ptvV11OAuthRedirectUri: env.PTV_V11_OAUTH_REDIRECT_URI ?? '',
     mcpPublicUrl: env.MCP_PUBLIC_URL ?? `http://localhost:${port}`,
+    mcpGatewayClientIds: (env.MCP_GATEWAY_CLIENT_IDS ?? '')
+      .split(',')
+      .map((id) => id.trim())
+      .filter((id) => id !== ''),
     domainPath: normalizeDomainPath(env.DOMAIN_PATH),
     webDevUrl: env.WEB_DEV_URL ?? 'http://127.0.0.1:5173',
     requireVerifiedEmail: parseBoolean('REQUIRE_VERIFIED_EMAIL', env.REQUIRE_VERIFIED_EMAIL, false),

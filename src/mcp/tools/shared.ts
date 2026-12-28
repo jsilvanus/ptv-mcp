@@ -20,6 +20,8 @@ import { maskContacts, type PeopleView } from '../people.js';
 import { GrantScopeError, type ReadToolContext, type ToolContext } from '../toolContext.js';
 import { DrizzleQueryError } from 'drizzle-orm';
 
+import { assertToolAllowedForSource } from '../tunnusAccess.js';
+
 export type Extra = RequestHandlerExtra<ServerRequest, ServerNotification>;
 
 /**
@@ -60,6 +62,7 @@ export function toolRegistrar(
       extra: Extra,
     ): Promise<CallToolResult> => {
       try {
+        assertToolAllowedForSource(name, sessionSourceOf(extra));
         return textResult(await run(args, extra));
       } catch (err) {
         return errorResult(err, publicUrl, viewOrUndefined(people, extra));
@@ -218,7 +221,14 @@ export function readToolContext(extra: Extra): ReadToolContext {
     readApiVersion,
     ...writeApiVersionField(extra),
     actingUserId: userId,
+    ...(sessionSourceOf(extra) === 'tunnus' ? { via: 'tunnus' as const } : {}),
   };
+}
+
+/** Where the MCP session's token came from: PTV's own sign-in or a Tunnus token (gateway). */
+export function sessionSourceOf(extra: Extra): 'local' | 'tunnus' {
+  const via = (extra.authInfo?.extra as { via?: unknown } | undefined)?.via;
+  return via === 'tunnus' ? 'tunnus' : 'local';
 }
 
 /**
