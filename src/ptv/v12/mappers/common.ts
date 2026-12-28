@@ -166,7 +166,14 @@ export function normalizeServiceType(value: string | undefined): Service['servic
 }
 
 export function normalizePublishingStatus(value: string | undefined): Service['publishingStatus'] {
-  if (value === 'Draft' || value === 'Modified' || value === 'Archived' || value === 'Withdrawn')
+  if (
+    value === 'Draft' ||
+    value === 'Modified' ||
+    value === 'Archived' ||
+    value === 'Withdrawn' ||
+    value === 'Published'
+  )
     return value;
-  return 'Published';
+  // The v12 spec has no publishing status on its responses. Say so rather than guess.
+  return 'Unknown';
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PartialWriteError } from '../adapter.js';
-import { PtvV11Adapter } from './adapter.js';
+import { PtvV11Adapter, V11_ORGANIZATION_DRAFT_WARNING } from './adapter.js';
 import type { V11ApiTokenCache } from './auth/apiLogin.js';
 import type { V11ServiceWire } from './wireModel.js';
 import { V11ModifiedVersionLockedError } from './mappers/common.js';
@@ -565,6 +565,18 @@ describe('PtvV11Adapter organisation writes', () => {
       organizationNames: [{ language: 'fi', value: 'Uusi', type: 'Name' }],
       displayNameType: [{ language: 'fi', type: 'Name' }],
     });
+  });
+
+  it('says in the result that v11 cannot read the organisation draft', async () => {
+    const { adapter } = adapterWith({
+      'GET /api/v11/Organization/org-1': () => Response.json(org),
+      'PUT /api/v11/Organization/org-1': () => Response.json(org),
+    });
+    const result = await adapter.applyOrganizationChange({
+      organizationId: 'org-1',
+      changes: { names: { fi: 'Uusi' } },
+    });
+    expect(result.warnings).toEqual([V11_ORGANIZATION_DRAFT_WARNING]);
   });
 
   it('POSTs a new sub-organisation', async () => {

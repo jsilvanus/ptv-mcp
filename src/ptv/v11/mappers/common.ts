@@ -123,6 +123,10 @@ export function toV11WritePublishingStatus(status: PublishingStatus): V11Publish
           'service against further API updates. Keep it Published (edits publish ' +
           'immediately) or use Draft for a service that has never been published.',
       );
+    case 'Unknown':
+      throw new Error(
+        'An unknown publishing status cannot be written; choose Draft, Published or Archived',
+      );
     case 'Withdrawn':
       throw new Error(
         'PTV v11 cannot set publishingStatus Withdrawn; use Archived to archive the service',

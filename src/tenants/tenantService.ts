@@ -2,7 +2,7 @@ import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import type { Database } from '../db/client.js';
 import { withContext, type TransactionalDb } from '../db/context.js';
 import { memberships, proposalReviewers, proposals, tenants, users } from '../db/schema/index.js';
-import type { MembershipRole } from '../auth/rbac.js';
+import { ROLE_RANK, type MembershipRole } from '../auth/rbac.js';
 import type { AuditService } from '../audit/auditService.js';
 
 export class SlugAlreadyTakenError extends Error {
@@ -217,7 +217,7 @@ export class TenantService {
     role: MembershipRole,
     actingUserId: string,
   ): Promise<void> {
-    await withContext(this.db, { tenantId, userId }, async (tx) => {
+    const droppedReviewerRequests = await withContext(this.db, { tenantId, userId }, async (tx) => {
       const admins = await lockTenantAdmins(tx, tenantId);
       if (role !== 'tenant_admin') assertNotLastAdmin(admins, userId);
       const result = await tx
@@ -228,6 +228,10 @@ export class TenantService {
       if (result.length === 0) {
         throw new MembershipNotFoundError();
       }
+      // Below approver rank they can no longer approve, so a pending review
+      // request from them would block approval for good. Drop it, as removal does.
+      if (ROLE_RANK[role] >= ROLE_RANK.approver) return 0;
+      return dropPendingReviewerRequests(tx, tenantId, userId);
     });
     await this.auditService.record({
       tenantId,
@@ -235,7 +239,7 @@ export class TenantService {
       action: 'UpdateMemberRole',
       resourceType: 'Membership',
       resourceId: userId,
-      afterState: { role },
+      afterState: { role, droppedReviewerRequests },
       result: 'Success',
     });
   }
@@ -252,23 +256,7 @@ export class TenantService {
       await tx
         .delete(memberships)
         .where(and(eq(memberships.tenantId, tenantId), eq(memberships.userId, userId)));
-      const dropped = await tx
-        .delete(proposalReviewers)
-        .where(
-          and(
-            eq(proposalReviewers.tenantId, tenantId),
-            eq(proposalReviewers.userId, userId),
-            inArray(
-              proposalReviewers.proposalId,
-              tx
-                .select({ id: proposals.id })
-                .from(proposals)
-                .where(and(eq(proposals.tenantId, tenantId), eq(proposals.status, 'pending'))),
-            ),
-          ),
-        )
-        .returning({ id: proposalReviewers.id });
-      return dropped.length;
+      return dropPendingReviewerRequests(tx, tenantId, userId);
     });
     await this.auditService.record({
       tenantId,
@@ -333,4 +321,29 @@ export class TenantService {
     });
     return settings;
   }
+}
+
+/** Deletes a user's required-reviewer rows on pending proposals; returns how many. */
+async function dropPendingReviewerRequests(
+  tx: TransactionalDb,
+  tenantId: string,
+  userId: string,
+): Promise<number> {
+  const dropped = await tx
+    .delete(proposalReviewers)
+    .where(
+      and(
+        eq(proposalReviewers.tenantId, tenantId),
+        eq(proposalReviewers.userId, userId),
+        inArray(
+          proposalReviewers.proposalId,
+          tx
+            .select({ id: proposals.id })
+            .from(proposals)
+            .where(and(eq(proposals.tenantId, tenantId), eq(proposals.status, 'pending'))),
+        ),
+      ),
+    )
+    .returning({ id: proposalReviewers.id });
+  return dropped.length;
 }

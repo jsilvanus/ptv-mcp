@@ -104,6 +104,8 @@ export interface ApplyOrganizationChangeResult {
   organizationId: PtvContentId;
   publishingStatus: Organization['publishingStatus'];
   appliedAt: string;
+  /** Set when the adapter could not check what it changed (e.g. v11 cannot read organisation drafts). */
+  warnings?: string[];
 }
 
 export interface ApplyChannelChangeResult {
