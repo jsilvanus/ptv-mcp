@@ -65,7 +65,6 @@ export interface VerifiedTunnusToken {
 }
 
 const ALLOWED_ALGORITHMS = ['RS256', 'RS384', 'RS512', 'ES256', 'ES384', 'ES512', 'PS256'];
-const AGENT_CLAIMS = ['act', 'agent', 'agent_id', 'agent_account'];
 
 /** Builds a verifier bound to one issuer and one audience. */
 export function createTunnusVerifier(options: TunnusVerifierOptions) {
@@ -102,7 +101,9 @@ export function createTunnusVerifier(options: TunnusVerifierOptions) {
     if (typeof payload.sub !== 'string' || payload.sub === '') {
       throw new TunnusTokenError('bad_token', 'Token has no subject.');
     }
-    if (AGENT_CLAIMS.some((claim) => claim in payload)) {
+    // Tunnus sends account_type "agent" on agent tokens and nothing on people's
+    // tokens. Refuse any value other than absent or "person", as its docs ask.
+    if (payload.account_type !== undefined && payload.account_type !== 'person') {
       throw new TunnusTokenError(
         'agent_token',
         'Agent accounts cannot use PTV through this endpoint.',

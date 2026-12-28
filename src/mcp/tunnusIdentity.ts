@@ -11,7 +11,8 @@ export interface TunnusPrincipal {
   tenantId: string;
   environment: 'test' | 'production';
   readApiVersion: string;
-  writeApiVersion: string;
+  /** Undefined when there is no saved connection: the session can read but not write. */
+  writeApiVersion?: string;
 }
 
 /**
@@ -62,12 +63,20 @@ export async function resolveTunnusPrincipal(
       .from(userPtvConnections)
       .where(and(eq(userPtvConnections.userId, user.id), isNull(userPtvConnections.revokedAt))),
   );
-  if (connections.length !== 1) {
+  // No saved connection: same as PTV's own sign-in, which reads on the test
+  // environment with v11 and cannot write until a key is added.
+  if (connections.length === 0) {
+    return {
+      userId: user.id,
+      tenantId: memberships[0]!.tenantId,
+      environment: 'test',
+      readApiVersion: 'v11',
+    };
+  }
+  if (connections.length > 1) {
     throw new TunnusTokenError(
       'several_memberships',
-      connections.length === 0
-        ? 'No saved PTV connection. Set one up in the PTV web app first.'
-        : 'More than one saved PTV connection. Keep one in the PTV web app, or choose there.',
+      'More than one saved PTV connection. Keep one in the PTV web app, or choose there.',
     );
   }
   const connection = connections[0]!;

@@ -144,7 +144,7 @@ async function tunnusAuthInfo(
         tenantId: principal.tenantId,
         environment: principal.environment,
         readApiVersion: principal.readApiVersion,
-        writeApiVersion: principal.writeApiVersion,
+        ...(principal.writeApiVersion ? { writeApiVersion: principal.writeApiVersion } : {}),
         via: 'tunnus',
       },
     };

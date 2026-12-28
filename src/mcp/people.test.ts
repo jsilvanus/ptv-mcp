@@ -196,3 +196,22 @@ describe('PeopleView.redact', () => {
     );
   });
 });
+
+describe('member references across MCP sessions', () => {
+  it('gives the same reference from separate instances (two sessions, or a gateway call)', () => {
+    const secret = Buffer.from('a-test-secret-for-references-only-0123456789').toString('base64');
+    const scope = { tenantId: 'tenant-1', viewerUserId: 'viewer-1' };
+    const first = new MemberReferences(secret).reference(scope, 'member-9');
+    const second = new MemberReferences(secret).reference(scope, 'member-9');
+    expect(first).toMatch(/^member:/);
+    expect(second).toBe(first);
+  });
+
+  it('changes when the viewer changes, so references are per viewer', () => {
+    const secret = Buffer.from('a-test-secret-for-references-only-0123456789').toString('base64');
+    const refs = new MemberReferences(secret);
+    const asA = refs.reference({ tenantId: 'tenant-1', viewerUserId: 'viewer-a' }, 'member-9');
+    const asB = refs.reference({ tenantId: 'tenant-1', viewerUserId: 'viewer-b' }, 'member-9');
+    expect(asA).not.toBe(asB);
+  });
+});

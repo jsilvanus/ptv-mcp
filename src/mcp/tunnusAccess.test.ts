@@ -81,9 +81,21 @@ describe('verifyTunnusAccessToken', () => {
     await expect(verify(hmac)).rejects.toMatchObject({ reason: 'bad_token' });
   });
 
-  it('refuses agent accounts', async () => {
-    await expect(verify(await tokenWith({ act: { sub: 'agent-1' } }))).rejects.toMatchObject({
+  it('refuses agent accounts (account_type "agent")', async () => {
+    await expect(verify(await tokenWith({ account_type: 'agent' }))).rejects.toMatchObject({
       reason: 'agent_token',
+    });
+  });
+
+  it('refuses an account_type it does not expect', async () => {
+    await expect(verify(await tokenWith({ account_type: 'service' }))).rejects.toMatchObject({
+      reason: 'agent_token',
+    });
+  });
+
+  it('accepts a person token that carries account_type "person"', async () => {
+    await expect(verify(await tokenWith({ account_type: 'person' }))).resolves.toMatchObject({
+      sub: 'tunnus-sub-1',
     });
   });
 
