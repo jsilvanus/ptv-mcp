@@ -113,6 +113,18 @@ describe('POST /mcp with a Tunnus token', () => {
     });
   }
 
+  it('with valid arguments, the gateway refusal reaches the caller (resolve is refused, not run)', async () => {
+    const { sub } = await linkedPerson();
+    const client = await connectMcpClient(baseUrl, await tunnusToken(sub));
+    const result = await client.callTool({
+      name: 'ptv_resolve_proposal',
+      arguments: { proposalId: randomUUID(), action: 'reject' },
+    });
+    expect(result.isError).toBe(true);
+    expect(toolText(result)).toContain('Through the Toolhub gateway');
+    await client.close();
+  });
+
   it("does not treat PTV's own token as a gateway token", async () => {
     const { userId, tenantId } = await linkedPerson();
     const client = await connectMcpClient(baseUrl, await fixtures.mcpToken(userId, tenantId));

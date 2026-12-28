@@ -12,9 +12,9 @@ ptv-mcp accepts a Tunnus access token on `POST /mcp` so that the Toolhub gateway
 
 Keys come from the issuer's discovery document (`jwks_uri`), read on first use.
 
-## Gateway provider entry in Tunnus
+## Gateway provider entry (in the Toolhub gateway)
 
-- `clientId`: the provider entry's client id (the gateway's own machine-to-machine client), which goes in `MCP_GATEWAY_CLIENT_IDS`. It is not the browser sign-in client.
+- `clientId`: the clientId of the Toolhub gateway's PTV provider entry. It goes in `MCP_GATEWAY_CLIENT_IDS`. It is not the browser sign-in client of this app.
 - `resource`: `<MCP_PUBLIC_URL>/mcp`, exactly. Tunnus's allowed list must hold this address.
 - `scope`: `openid offline_access mcp`.
 
