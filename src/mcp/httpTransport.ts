@@ -5,12 +5,22 @@ import type { AuthInfo } from '@modelcontextprotocol/sdk/server/auth/types.js';
 import type { Transport } from '@modelcontextprotocol/sdk/shared/transport.js';
 import { createMcpServer, type McpServerDeps } from './mcpServer.js';
 import type { OAuthService } from './oauthService.js';
+import type { VerifiedTunnusToken } from './tunnusAccess.js';
+import { TunnusTokenError } from './tunnusAccess.js';
+import type { TunnusPrincipal } from './tunnusIdentity.js';
 
 export interface McpRouteOptions {
   jwtSecret: string;
   serverDeps: McpServerDeps;
   oauthService: OAuthService;
   publicUrl: string;
+  /** Tunnus tokens for the Toolhub gateway. Undefined when OIDC is off. */
+  tunnus?: TunnusGateway | undefined;
+}
+
+export interface TunnusGateway {
+  verify(token: string): Promise<VerifiedTunnusToken>;
+  resolve(verified: VerifiedTunnusToken): Promise<TunnusPrincipal>;
 }
 
 function methodNotAllowed(): {
@@ -62,8 +72,11 @@ export async function mcpRoutes(app: FastifyInstance, options: McpRouteOptions):
       } catch (err) {
         // verifyAccessToken() turns every Error into Error('invalid_token').
         if (!(err instanceof Error && err.message === 'invalid_token')) throw err;
-        // Invalid bearer tokens are treated like missing credentials below;
-        // the tool handler will return the OAuth challenge.
+        // Not one of our tokens: try a Tunnus token below.
+        authInfo = undefined;
+      }
+      if (!authInfo && options.tunnus) {
+        authInfo = await tunnusAuthInfo(header, options.tunnus);
       }
     }
 
@@ -107,4 +120,36 @@ export async function mcpRoutes(app: FastifyInstance, options: McpRouteOptions):
   app.delete('/mcp', async (_request, reply) => {
     reply.code(405).send(methodNotAllowed());
   });
+}
+
+/**
+ * A Tunnus token that passes verification and identity lookup becomes an
+ * AuthInfo with the same extra fields a local token has, plus `via: 'tunnus'`
+ * so approve/apply/publish tools can refuse it. Any refusal means "no auth",
+ * which the tool layer answers with the OAuth challenge.
+ */
+async function tunnusAuthInfo(
+  header: string,
+  gateway: TunnusGateway,
+): Promise<AuthInfo | undefined> {
+  try {
+    const verified = await gateway.verify(header.slice('Bearer '.length));
+    const principal = await gateway.resolve(verified);
+    return {
+      token: header,
+      clientId: verified.clientId ?? 'tunnus-client',
+      scopes: verified.scope ? verified.scope.split(' ') : [],
+      extra: {
+        userId: principal.userId,
+        tenantId: principal.tenantId,
+        environment: principal.environment,
+        readApiVersion: principal.readApiVersion,
+        writeApiVersion: principal.writeApiVersion,
+        via: 'tunnus',
+      },
+    };
+  } catch (err) {
+    if (err instanceof TunnusTokenError) return undefined;
+    throw err;
+  }
 }

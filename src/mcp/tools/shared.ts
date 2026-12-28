@@ -20,6 +20,8 @@ import { maskContacts, type PeopleView } from '../people.js';
 import { GrantScopeError, type ReadToolContext, type ToolContext } from '../toolContext.js';
 import { DrizzleQueryError } from 'drizzle-orm';
 
+import { assertToolAllowedForSource } from '../tunnusAccess.js';
+
 export type Extra = RequestHandlerExtra<ServerRequest, ServerNotification>;
 
 /**
@@ -60,6 +62,8 @@ export function toolRegistrar(
       extra: Extra,
     ): Promise<CallToolResult> => {
       try {
+        const via = (extra.authInfo?.extra as { via?: unknown } | undefined)?.via;
+        assertToolAllowedForSource(name, via === 'tunnus' ? 'tunnus' : 'local');
         return textResult(await run(args, extra));
       } catch (err) {
         return errorResult(err, publicUrl, viewOrUndefined(people, extra));
