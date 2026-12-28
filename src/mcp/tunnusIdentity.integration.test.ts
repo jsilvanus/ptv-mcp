@@ -134,14 +134,14 @@ describe('resolveTunnusPrincipal', () => {
     });
   });
 
-  it('keeps a read-only setting read only when no write key exists', async () => {
+  it('stays read only on test when the organisation has a read setting but no write key', async () => {
     const { userId, sub } = await linkedUser('Read only');
     const tenantId = await fixtures.tenant();
     await fixtures.addMembership(tenantId, userId, 'contributor');
     await setConfig(tenantId, 'production', 'v11', false);
     const principal = await resolveTunnusPrincipal(deps, verified(sub));
     expect(principal.writeApiVersion).toBeUndefined();
-    expect(principal.environment).toBe('production');
+    expect(principal.environment).toBe('test');
   });
 
   it('returns a TunnusTokenError for every refusal', async () => {

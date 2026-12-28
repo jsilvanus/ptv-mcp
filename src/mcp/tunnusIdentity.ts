@@ -112,21 +112,8 @@ export async function resolveTunnusPrincipal(
     };
   }
 
-  // Read only: the organisation's read configuration, or test with v11 when none is set.
-  const readable = configs.filter((config) => config.supportsRead);
-  if (distinctSettings(readable) > 1) {
-    throw new TunnusTokenError(
-      'several_connections',
-      'This organisation has more than one PTV read setting. Use the PTV web app for now.',
-    );
-  }
-  const read = readable[0];
-  return {
-    userId: user.id,
-    tenantId,
-    environment: read ? read.environment : 'test',
-    readApiVersion: read ? read.apiVersion : 'v11',
-  };
+  // No write key: read only on test with v11, the public read default.
+  return { userId: user.id, tenantId, environment: 'test', readApiVersion: 'v11' };
 }
 
 function distinctSettings(configs: readonly PtvAdapterConfigRecord[]): number {
